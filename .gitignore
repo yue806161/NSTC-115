@@ -1,3 +1,5 @@
 .claude
 articles
 __pycache__/
+data/
+config/sites_cache.json
