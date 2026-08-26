@@ -33,7 +33,9 @@ async def crawl_sites(
         result = await discover(domain, since=since, limit=limit)
         if result.get("ok"):
             urls_to_fetch.extend(result.get("articles", []))
-    urls_to_fetch = _dedupe(urls_to_fetch)[:limit]
+    # limit already applies per-site (each discover() call above is capped at `limit`);
+    # don't re-truncate the merged list or later sites get starved by earlier ones.
+    urls_to_fetch = _dedupe(urls_to_fetch)
 
     return await _fetch_and_save(
         urls_to_fetch, out_dir, concurrency, progress, sites_map, category,

@@ -99,7 +99,7 @@ def _parse_rss(xml_text: str, since: datetime, domain: str) -> list[dict]:
         date = _parse_date(pub_date)
         if date and date < since:
             continue
-        if link and title:
+        if link and title and _belongs_to_domain(link, domain):
             articles.append({"title": title, "url": link, "date": str(date.date()) if date else "", "domain": domain})
 
     # Atom
@@ -111,10 +111,16 @@ def _parse_rss(xml_text: str, since: datetime, domain: str) -> list[dict]:
         date = _parse_date(updated)
         if date and date < since:
             continue
-        if link and title:
+        if link and title and _belongs_to_domain(link, domain):
             articles.append({"title": title, "url": link, "date": str(date.date()) if date else "", "domain": domain})
 
     return articles
+
+
+def _belongs_to_domain(url: str, domain: str) -> bool:
+    """Reject links that point off-domain (e.g. an embedded YouTube video in an RSS/sitemap entry)."""
+    hostname = urlparse(url).hostname
+    return bool(hostname and domain in hostname)
 
 
 async def _try_sitemap(client: httpx.AsyncClient, domain: str, since: datetime) -> list[dict]:
@@ -146,7 +152,7 @@ def _parse_sitemap(xml_text: str, since: datetime, domain: str) -> list[dict]:
         date = _parse_date(lastmod)
         if date and date < since:
             continue
-        if loc and _is_article_url(loc):
+        if loc and _belongs_to_domain(loc, domain) and _is_article_url(loc):
             articles.append({"title": "", "url": loc, "date": str(date.date()) if date else "", "domain": domain})
     return articles
 
