@@ -206,11 +206,17 @@ async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime)
 
 
 def _is_article_url(url: str) -> bool:
-    """Heuristic: URL looks like an article (has date pattern or article path)."""
+    """Heuristic: URL looks like an article (has date pattern or article path).
+
+    Requires enough path depth so bare section/topic pages (e.g. wsj.com's
+    /world/africa) aren't mistaken for individual articles.
+    """
     path = urlparse(url).path
     if re.search(r"/\d{4}/\d{2}/", path):
         return True
-    if any(seg in path for seg in ["/article", "/story", "/news/", "/opinion/", "/world/", "/politics/", "/tech"]):
+    if path.count("/") >= 3 and any(
+        seg in path for seg in ["/article", "/story", "/news/", "/opinion/", "/world/", "/politics/", "/tech"]
+    ):
         return True
     if path.count("/") >= 3 and len(path) > 20:
         return True

@@ -57,7 +57,13 @@ def test_is_article_url_date_path():
 
 
 def test_is_article_url_keyword_path():
-    assert _is_article_url("https://example.com/world/some-story")
+    assert _is_article_url("https://example.com/world/asia/some-story")
+
+
+def test_is_article_url_rejects_bare_section_pages():
+    # Regression test: wsj.com's sitemap lists bare section/topic pages like
+    # /world/africa that must not be mistaken for individual articles.
+    assert not _is_article_url("https://www.wsj.com/world/africa")
 
 
 def test_is_article_url_rejects_short_paths():
@@ -266,7 +272,8 @@ async def test_try_homepage_extracts_matching_links():
 
     html = (
         "<html><body>"
-        "<a href='/world/a-real-news-story-today'>A real news story today</a>"
+        "<a href='/world/asia/a-real-news-story-today'>A real news story today</a>"
+        "<a href='/world/africa'>Africa section</a>"
         "<a href='/about'>About us</a>"
         "</body></html>"
     )
@@ -275,7 +282,7 @@ async def test_try_homepage_extracts_matching_links():
     async with httpx.AsyncClient() as client:
         articles = await _try_homepage(client, "example.com", since)
     assert len(articles) == 1
-    assert articles[0]["url"].endswith("/world/a-real-news-story-today")
+    assert articles[0]["url"].endswith("/world/asia/a-real-news-story-today")
 
 
 @pytest.mark.asyncio
