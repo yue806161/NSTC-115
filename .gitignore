@@ -5,3 +5,6 @@ data/
 config/sites_cache.json
 .vscode/
 *.egg-info/
+.coverage
+.pytest_cache/
+htmlcov/
