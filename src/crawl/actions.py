@@ -13,6 +13,7 @@ async def fetch(
     out_dir: Path = Path("."),
     incremental: bool = False,
     sites_js: Path | None = None,
+    category: str | None = None,
 ) -> dict:
     from .extract import article_to_txt, extract_article
     from .strategy import fetch_with_retries
@@ -53,6 +54,7 @@ async def fetch(
         title=article["title"],
         source_name=source_name,
         content=article["text"],
+        category=category,
         public_at=article.get("date") or None,
     )
 
@@ -71,9 +73,9 @@ async def batch(
     urls: list[str] | None = None,
     file: Path | None = None,
     out_dir: Path = Path("./articles"),
-    no_images: bool = False,
     concurrency: int = 5,
     sites_js: Path | None = None,
+    category: str | None = None,
 ) -> dict:
     import asyncio
 
@@ -127,6 +129,7 @@ async def batch(
                         title=article["title"],
                         source_name=source_name,
                         content=article["text"],
+                        category=category,
                         public_at=article.get("date") or None,
                     )
 
@@ -180,27 +183,53 @@ async def discover(domain: str, since: str = "7d", limit: int = 20) -> dict:
     return await _discover(domain, since=since, limit=limit)
 
 
-async def crawl(
-    query: str,
-    sites: list[str] | None = None,
+async def crawl_sites(
+    sites: list[str],
     since: str = "7d",
     limit: int = 20,
     out_dir: Path = Path("./articles"),
     concurrency: int = 3,
     progress: bool = False,
     sites_js: Path | None = None,
+    category: str | None = None,
 ) -> dict:
-    from .crawl import crawl as _crawl
+    from .crawl import crawl_sites as _crawl_sites
 
-    return await _crawl(
-        query=query,
-        sites_filter=sites,
+    return await _crawl_sites(
+        sites=sites,
         since=since,
         limit=limit,
         out_dir=out_dir,
         concurrency=concurrency,
         progress=progress,
         sites_js=sites_js,
+        category=category,
+    )
+
+
+async def crawl_search(
+    query: str,
+    site: str | None = None,
+    since: str | None = None,
+    limit: int = 20,
+    out_dir: Path = Path("./articles"),
+    concurrency: int = 3,
+    progress: bool = False,
+    sites_js: Path | None = None,
+    category: str | None = None,
+) -> dict:
+    from .crawl import crawl_search as _crawl_search
+
+    return await _crawl_search(
+        query=query,
+        site=site,
+        since=since,
+        limit=limit,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        progress=progress,
+        sites_js=sites_js,
+        category=category,
     )
 
 

@@ -1,10 +1,19 @@
 """Filter URLs to supported sites + optional Brave Search API."""
 import os
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 import httpx
 
+from .discover import parse_since
 from .sites import domain_from_url
+
+
+def _freshness_range(since: str) -> str:
+    """Convert a since value ('today'/'Nd'/'YYYY-MM-DD') into Brave's freshness date-range syntax."""
+    start = parse_since(since).date()
+    end = datetime.now(timezone.utc).date()
+    return f"{start.isoformat()}to{end.isoformat()}"
 
 
 def filter_urls(urls: list[str], supported_domains: set[str]) -> list[dict]:
@@ -26,17 +35,21 @@ def search_brave(
     supported_domains: set[str],
     limit: int = 20,
     site_filter: str | None = None,
+    since: str | None = None,
 ) -> list[dict]:
     """Search via Brave Search API. Requires BRAVE_API_KEY env var."""
     api_key = os.environ.get("BRAVE_API_KEY", "")
     if not api_key:
         return []
     search_query = f"site:{site_filter} {query}" if site_filter else query
+    params = {"q": search_query, "count": min(limit * 2, 20)}
+    if since:
+        params["freshness"] = _freshness_range(since)
     results: list[dict] = []
     try:
         resp = httpx.get(
             "https://api.search.brave.com/res/v1/web/search",
-            params={"q": search_query, "count": min(limit * 2, 20)},
+            params=params,
             headers={"X-Subscription-Token": api_key, "Accept": "application/json"},
             timeout=15.0,
         )
@@ -62,9 +75,10 @@ def search_sites(
     supported_domains: set[str],
     limit: int = 20,
     site_filter: str | None = None,
+    since: str | None = None,
 ) -> list[dict]:
     """Search supported sites. Uses Brave API if available, otherwise returns empty."""
-    return search_brave(query, supported_domains, limit, site_filter)
+    return search_brave(query, supported_domains, limit, site_filter, since)
 
 
 def _format(item: dict, domain: str) -> dict:

@@ -98,7 +98,7 @@ def _extract_author(metadata: str | None) -> str:
 def _extract_date(metadata: str | None) -> str:
     if not metadata:
         return ""
-    m = re.search(r'when="(\d{4}-\d{2}-\d{2})"', metadata)
+    m = re.search(r'<date>(\d{4}-\d{2}-\d{2})</date>', metadata)
     return m.group(1) if m else ""
 
 
