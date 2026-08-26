@@ -111,7 +111,7 @@ async def fetch_with_retries(
         dom_result = None
         if should_browser and strategy:
             try:
-                from .browser import fetch_with_browser, BrowserPool, extract_article_dom
+                from .browser import BrowserPool, extract_article_dom
                 pool = BrowserPool(max_contexts=1)
                 await pool.start()
                 try:

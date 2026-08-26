@@ -245,49 +245,50 @@ async def _try_browser_homepage(domain: str, since: datetime) -> list[dict]:
         return []
 
     articles = []
+    pool = BrowserPool(max_contexts=1)
     try:
-        pool = BrowserPool(max_contexts=1)
         await pool.start()
-        async with pool.page() as page:
-            await page.goto(f"https://www.{domain}/", wait_until="domcontentloaded", timeout=20000)
-            await page.wait_for_timeout(3000)
+        try:
+            async with pool.page() as page:
+                await page.goto(f"https://www.{domain}/", wait_until="domcontentloaded", timeout=20000)
+                await page.wait_for_timeout(3000)
 
-            links = await page.evaluate("""(domain) => {
-                const articles = [];
-                const seen = new Set();
-                document.querySelectorAll('a[href]').forEach(a => {
-                    const href = a.href;
-                    if (!href || seen.has(href)) return;
-                    const path = new URL(href).pathname;
-                    const isArticle = path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
-                        ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s));
-                    if (isArticle && href.includes(domain)) {
-                        const title = a.textContent.trim().substring(0, 200);
-                        if (title.length > 10) {
-                            seen.add(href);
-                            articles.push({url: href, title: title});
+                links = await page.evaluate("""(domain) => {
+                    const articles = [];
+                    const seen = new Set();
+                    document.querySelectorAll('a[href]').forEach(a => {
+                        const href = a.href;
+                        if (!href || seen.has(href)) return;
+                        const path = new URL(href).pathname;
+                        const isArticle = path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
+                            ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s));
+                        if (isArticle && href.includes(domain)) {
+                            const title = a.textContent.trim().substring(0, 200);
+                            if (title.length > 10) {
+                                seen.add(href);
+                                articles.push({url: href, title: title});
+                            }
                         }
-                    }
-                });
-                return articles;
-            }""", domain)
+                    });
+                    return articles;
+                }""", domain)
 
-            for item in links:
-                url = item.get("url", "")
-                title = item.get("title", "")
-                date_match = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", url)
-                date_str = ""
-                if date_match:
-                    try:
-                        dt = datetime(int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3)), tzinfo=timezone.utc)
-                        if dt < since:
-                            continue
-                        date_str = str(dt.date())
-                    except ValueError:
-                        pass
-                articles.append({"title": title, "url": url, "date": date_str, "domain": domain})
-
-        await pool.stop()
+                for item in links:
+                    url = item.get("url", "")
+                    title = item.get("title", "")
+                    date_match = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", url)
+                    date_str = ""
+                    if date_match:
+                        try:
+                            dt = datetime(int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3)), tzinfo=timezone.utc)
+                            if dt < since:
+                                continue
+                            date_str = str(dt.date())
+                        except ValueError:
+                            pass
+                    articles.append({"title": title, "url": url, "date": date_str, "domain": domain})
+        finally:
+            await pool.stop()
     except Exception:
         pass
     return articles
