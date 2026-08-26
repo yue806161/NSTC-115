@@ -1,6 +1,7 @@
 """Cross-site crawl: discover/search + batch fetch."""
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -56,6 +57,14 @@ async def crawl_search(
 ) -> dict:
     """Search across supported sites for a query, optionally restricted to one site and
     time-filtered (requires BRAVE_API_KEY), then batch fetch the results."""
+    if not os.environ.get("BRAVE_API_KEY"):
+        return {
+            "ok": False,
+            "query": query,
+            "error": "BRAVE_API_KEY not set",
+            "hint": "Get a key at https://brave.com/search/api/, then: export BRAVE_API_KEY=...",
+        }
+
     sites_map = get_sites_map(sites_js or SITES_JS_DEFAULT)
     supported = set(sites_map.keys())
 
