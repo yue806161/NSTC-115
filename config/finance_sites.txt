@@ -1,0 +1,49 @@
+# English-language finance/business news domains for `crawler sites`.
+# Compiled from config/sites.js and verified by repeated `crawler sites` test runs
+# (see git log for fbffed2/f6c6ec4 for the bypass fixes these numbers reflect).
+#
+# Usage:
+#   crawler sites $(grep -v '^#' config/finance_sites.txt) -d 7d -l 20 -c finance -p
+#
+# Reliable — ~100% fetch success across repeated runs.
+barrons.com
+forbes.com
+forbes.com.au
+fortune.com
+businessinsider.com
+cnbc.com
+qz.com
+politico.com
+benzinga.com
+investors.com
+investorschronicle.co.uk
+americanbanker.com
+hbr.org
+businessdesk.co.nz
+businesspost.ie
+business-standard.com
+economictimes.com
+financialexpress.com
+thehindubusinessline.com
+outlookbusiness.com
+worldeconomics.com
+macrobusiness.com.au
+mnimarkets.com
+businessoffashion.com
+axios.com
+
+# Partial — bot defenses block a meaningful share of fetches; include only if
+# partial coverage is acceptable for the use case.
+# marketwatch.com   ~53% ok (rest HTTP 401 — Dow Jones DataDome)
+# economist.com     ~33% ok (rest HTTP 403 — blocks even the browser fallback)
+
+# Unusable — discover finds no recent article links at all (no working
+# RSS/sitemap route, or the discovery request itself is blocked).
+# bloomberg.com
+# fnlondon.com
+# spglobal.com
+# adage.com
+# asia.nikkei.com
+# voguebusiness.com
+# stocknews.com
+# bizjournals.com
