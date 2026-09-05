@@ -9,6 +9,7 @@ import httpx
 
 from database.articles import mark_fetched
 
+from . import categories
 from .discover import discover
 from .extract import article_to_txt, extract_article
 from .search import search_sites
@@ -26,14 +27,25 @@ async def crawl_sites(
     sites_js: Path | None = None,
     category: str | None = None,
 ) -> dict:
-    """Discover recent articles from specific sites (filtered by time), then batch fetch them."""
+    """Discover recent articles from specific sites (filtered by time), then batch fetch them.
+
+    If `category` is one of the canonical taxonomy codes in
+    config/site_categories.json, discovery is targeted at that category's
+    section on each site instead of the homepage/RSS/sitemap waterfall (a
+    site with no known section for it contributes nothing, silently -- see
+    discover()). Any other `category` value is treated as a free-text label
+    for the saved rows only, exactly as before.
+    """
     sites_map = get_sites_map(sites_js or SITES_JS_DEFAULT)
+    targeted_category = category if category and categories.is_valid_category(category) else None
 
     urls_to_fetch: list[dict] = []
     for domain in sites:
-        result = await discover(domain, since=since, limit=limit)
+        result = await discover(domain, since=since, limit=limit, category=targeted_category)
         if result.get("ok"):
             urls_to_fetch.extend(result.get("articles", []))
+        elif progress and targeted_category:
+            _emit_progress_note(f"skipping {domain}: {result.get('error')}")
     # limit already applies per-site (each discover() call above is capped at `limit`);
     # don't re-truncate the merged list or later sites get starved by earlier ones.
     urls_to_fetch = _dedupe(urls_to_fetch)
@@ -171,6 +183,11 @@ async def _fetch_and_save(
 def _emit_progress(current: int, total: int, url: str):
     msg = json.dumps({"progress": current, "total": total, "current": url}, ensure_ascii=False)
     sys.stderr.write(msg + "\n")
+    sys.stderr.flush()
+
+
+def _emit_progress_note(note: str):
+    sys.stderr.write(json.dumps({"note": note}, ensure_ascii=False) + "\n")
     sys.stderr.flush()
 
 

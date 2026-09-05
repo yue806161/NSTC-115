@@ -27,11 +27,55 @@ def test_slugify_empty_falls_back_to_article():
 
 
 @pytest.mark.asyncio
+async def test_crawl_sites_passes_through_free_text_category_unchanged(monkeypatch, tmp_path):
+    """A category string that isn't one of the canonical taxonomy codes (e.g. an
+    ad-hoc run label like "finance_test") must not engage category-targeted
+    discovery -- discover() should see category=None, exactly as before this
+    feature existed."""
+    captured = {}
+
+    async def fake_discover(domain, since="7d", limit=20, category=None):
+        captured["category"] = category
+        return {"ok": True, "articles": []}
+
+    async def fake_fetch_and_save(urls_to_fetch, out_dir, concurrency, progress, sites_map, category, label):
+        return {"urls": urls_to_fetch, **label}
+
+    monkeypatch.setattr(crawl_mod, "discover", fake_discover)
+    monkeypatch.setattr(crawl_mod, "_fetch_and_save", fake_fetch_and_save)
+    monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
+
+    await crawl_sites(["ft.com"], out_dir=tmp_path, category="finance_test")
+    assert captured["category"] is None
+
+
+@pytest.mark.asyncio
+async def test_crawl_sites_targets_discovery_for_canonical_category(monkeypatch, tmp_path):
+    """A canonical taxonomy code (from config/site_categories.json) IS forwarded
+    to discover() so it can target that category's section on each site."""
+    captured = {}
+
+    async def fake_discover(domain, since="7d", limit=20, category=None):
+        captured["category"] = category
+        return {"ok": True, "articles": []}
+
+    async def fake_fetch_and_save(urls_to_fetch, out_dir, concurrency, progress, sites_map, category, label):
+        return {"urls": urls_to_fetch, **label}
+
+    monkeypatch.setattr(crawl_mod, "discover", fake_discover)
+    monkeypatch.setattr(crawl_mod, "_fetch_and_save", fake_fetch_and_save)
+    monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
+
+    await crawl_sites(["reuters.com"], out_dir=tmp_path, category="markets")
+    assert captured["category"] == "markets"
+
+
+@pytest.mark.asyncio
 async def test_crawl_sites_limit_applies_per_site_not_globally(monkeypatch, tmp_path):
     """Regression test: each site should get up to `limit` articles, not the
     whole merged list capped at `limit` (which starved later sites)."""
 
-    async def fake_discover(domain, since="7d", limit=20):
+    async def fake_discover(domain, since="7d", limit=20, category=None):
         return {
             "ok": True,
             "articles": [
@@ -57,7 +101,7 @@ async def test_crawl_sites_limit_applies_per_site_not_globally(monkeypatch, tmp_
 
 @pytest.mark.asyncio
 async def test_crawl_sites_dedupes_across_sites(monkeypatch, tmp_path):
-    async def fake_discover(domain, since="7d", limit=20):
+    async def fake_discover(domain, since="7d", limit=20, category=None):
         return {"ok": True, "articles": [{"url": "https://shared.com/x", "title": "dup"}]}
 
     async def fake_fetch_and_save(urls_to_fetch, out_dir, concurrency, progress, sites_map, category, label):
@@ -116,7 +160,7 @@ async def test_fetch_and_save_writes_manifest_and_marks_fetched(monkeypatch, tmp
         crawl_mod, "get_sites_map", lambda path: {"ft.com": SiteStrategy(domain="ft.com", name="Financial Times")}
     )
 
-    async def fake_discover(domain, since="7d", limit=20):
+    async def fake_discover(domain, since="7d", limit=20, category=None):
         return {"ok": True, "articles": [{"url": "https://www.ft.com/a", "title": "ignored"}]}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)
@@ -139,7 +183,7 @@ async def test_fetch_and_save_reports_http_errors(monkeypatch, tmp_path):
     monkeypatch.setattr(crawl_mod, "fetch_with_retries", fake_fetch_with_retries)
     monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
 
-    async def fake_discover(domain, since="7d", limit=20):
+    async def fake_discover(domain, since="7d", limit=20, category=None):
         return {"ok": True, "articles": [{"url": "https://x.com/a", "title": "t"}]}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)
@@ -152,7 +196,7 @@ async def test_fetch_and_save_reports_http_errors(monkeypatch, tmp_path):
 
 @pytest.mark.asyncio
 async def test_crawl_sites_no_results_short_circuits(monkeypatch, tmp_path):
-    async def fake_discover(domain, since="7d", limit=20):
+    async def fake_discover(domain, since="7d", limit=20, category=None):
         return {"ok": True, "articles": []}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)

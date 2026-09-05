@@ -71,6 +71,29 @@ def test_is_article_url_rejects_short_paths():
     assert not _is_article_url("https://example.com/about")
 
 
+def test_is_article_url_accepts_two_segment_uuid_slug():
+    # Regression test: ft.com/investorschronicle.co.uk's flat /content/{uuid}
+    # article URLs have only 2 path segments, too shallow for the generic
+    # depth-based checks, but the UUID slug itself is a reliable tell.
+    assert _is_article_url(
+        "https://www.investorschronicle.co.uk/content/03090a15-710a-4af4-b4e6-08ad42733668"
+    )
+
+
+def test_is_article_url_accepts_two_segment_long_headline_slug():
+    # Regression test: americanbanker.com's /news/{long-headline-slug} article
+    # URLs are also only 2 segments deep; a long multi-word slug as the last
+    # segment is a reliable tell that's still short of the depth-3 rule.
+    assert _is_article_url(
+        "https://www.americanbanker.com/news/bank-id-vendor-traced-to-a-dark-web-license-sale"
+    )
+
+
+def test_is_article_url_rejects_two_segment_short_tag_page():
+    # A short tag/topic slug shouldn't be swept in by the long-slug rule above.
+    assert not _is_article_url("https://www.americanbanker.com/tag/community-banking")
+
+
 @pytest.mark.parametrize(
     "date_str,expected",
     [
@@ -166,6 +189,47 @@ async def test_discover_falls_back_to_sitemap_when_no_rss():
     assert result["ok"] is True
     assert result["source"] == "sitemap"
     assert result["count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_discover_rejects_unknown_category():
+    result = await discover("example.com", category="not-a-real-category")
+    assert result["ok"] is False
+    assert "unknown category" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_discover_reports_missing_category_mapping(monkeypatch):
+    import crawl.categories as categories_mod
+
+    monkeypatch.setattr(categories_mod, "is_valid_category", lambda c: True)
+    monkeypatch.setattr(categories_mod, "get_category_path", lambda d, c: None)
+
+    result = await discover("example.com", category="markets")
+    assert result["ok"] is False
+    assert "example.com" in result["error"]
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_discover_targets_category_path_and_tags_articles(monkeypatch):
+    import crawl.categories as categories_mod
+
+    monkeypatch.setattr(categories_mod, "is_valid_category", lambda c: c == "markets")
+    monkeypatch.setattr(
+        categories_mod, "get_category_path",
+        lambda d, c: "/markets/" if (d, c) == ("example.com", "markets") else None,
+    )
+
+    html = "<html><body><a href='/markets/stocks/a-real-headline-goes-here-today'>A real headline goes here today</a></body></html>"
+    respx.get("https://www.example.com/markets/").mock(return_value=httpx.Response(200, text=html))
+
+    result = await discover("example.com", since="30d", limit=10, category="markets")
+    assert result["ok"] is True
+    assert result["source"] == "category_page"
+    assert result["count"] == 1
+    assert result["articles"][0]["category"] == "markets"
+    assert result["articles"][0]["url"].endswith("/markets/stocks/a-real-headline-goes-here-today")
 
 
 @pytest.mark.asyncio

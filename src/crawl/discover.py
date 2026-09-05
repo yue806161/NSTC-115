@@ -29,36 +29,68 @@ def parse_since(since: str) -> datetime:
         return now - timedelta(days=7)
 
 
-async def discover(domain: str, since: str = "7d", limit: int = 20) -> dict:
-    """Discover recent articles from domain. Returns {ok, domain, count, articles}."""
+async def discover(domain: str, since: str = "7d", limit: int = 20, category: str | None = None) -> dict:
+    """Discover recent articles from domain. Returns {ok, domain, count, articles}.
+
+    If `category` is given, discovery is targeted at that category's section on
+    `domain` (config/site_categories.json) instead of the homepage/RSS/sitemap
+    waterfall, and articles are tagged with that category. A category with no
+    known section path for this domain is a failure, not a silent fallback to
+    unfiltered discovery -- we'd rather say "don't know" than mislabel content.
+    """
+    if category is not None:
+        from . import categories
+
+        if not categories.is_valid_category(category):
+            return {"ok": False, "domain": domain, "error": f"unknown category: {category}"}
+        path = categories.get_category_path(domain, category)
+        if path is None:
+            return {
+                "ok": False,
+                "domain": domain,
+                "error": f"no known '{category}' section for {domain}",
+            }
+        return await _discover_at_path(domain, since, limit, path, category)
+
+    return await _discover_at_path(domain, since, limit, path="", category=None)
+
+
+async def _discover_at_path(
+    domain: str, since: str, limit: int, path: str, category: str | None
+) -> dict:
     since_dt = parse_since(since)
     articles: list[dict] = []
     source = ""
 
     async with httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT) as client:
-        rss_articles = await _try_rss(client, domain, since_dt)
-        if rss_articles:
-            articles = rss_articles
-            source = "rss"
-        else:
-            sitemap_articles = await _try_sitemap(client, domain, since_dt)
-            if sitemap_articles:
-                articles = sitemap_articles
-                source = "sitemap"
+        if not path:
+            rss_articles = await _try_rss(client, domain, since_dt)
+            if rss_articles:
+                articles = rss_articles
+                source = "rss"
             else:
-                homepage_articles = await _try_homepage(client, domain, since_dt)
-                if homepage_articles:
-                    articles = homepage_articles
-                    source = "homepage"
+                sitemap_articles = await _try_sitemap(client, domain, since_dt)
+                if sitemap_articles:
+                    articles = sitemap_articles
+                    source = "sitemap"
+
+        if not articles:
+            homepage_articles = await _try_homepage(client, domain, since_dt, path=path)
+            if homepage_articles:
+                articles = homepage_articles
+                source = "homepage" if not path else "category_page"
 
     # Browser fallback: if HTTP methods all failed, use Playwright
     if not articles:
-        browser_articles = await _try_browser_homepage(domain, since_dt)
+        browser_articles = await _try_browser_homepage(domain, since_dt, path=path or "/")
         if browser_articles:
             articles = browser_articles
             source = "browser"
 
     articles = articles[:limit]
+    if category:
+        for a in articles:
+            a["category"] = category
     return {
         "ok": True,
         "domain": domain,
@@ -180,11 +212,11 @@ async def _parse_sitemap_index(client: httpx.AsyncClient, xml_text: str, since: 
     return []
 
 
-async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime) -> list[dict]:
-    """Extract article links from homepage."""
+async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime, path: str = "") -> list[dict]:
+    """Extract article links from the homepage, or from `path` for category-targeted discovery."""
     base = f"https://www.{domain}"
     try:
-        resp = await client.get(base, headers={"User-Agent": UA_NORMAL}, timeout=15)
+        resp = await client.get(base + path, headers={"User-Agent": UA_NORMAL}, timeout=15)
         if resp.status_code != 200:
             return []
     except Exception:
@@ -225,8 +257,10 @@ def _is_article_url(url: str) -> bool:
     Requires enough path depth so bare section/topic pages (e.g. wsj.com's
     /world/africa) aren't mistaken for individual articles, while still
     recognizing flat CMS slugs like ft.com/investorschronicle.co.uk's
-    /content/{uuid} article URLs, which have too little path depth to pass
-    the depth-based checks otherwise.
+    /content/{uuid} article URLs, and 2-segment /{section}/{long-headline-slug}
+    URLs (e.g. americanbanker.com's /news/bank-id-vendor-traced-to-a-dark-web
+    -license-sale), which have too little path depth to pass the generic
+    depth-based checks otherwise.
     """
     path = urlparse(url).path
     segments = [s for s in path.split("/") if s]
@@ -238,6 +272,9 @@ def _is_article_url(url: str) -> bool:
         return True
     if path.startswith(_NON_ARTICLE_PATH_PREFIXES):
         return False
+    last = segments[-1]
+    if len(segments) >= 2 and last.count("-") >= 4 and len(last) > 25:
+        return True
     if len(segments) >= 3 and any(
         seg in path for seg in ["/article", "/story", "/news/", "/opinion/", "/world/", "/politics/", "/tech"]
     ):
@@ -267,8 +304,9 @@ def _parse_date(date_str: str | None) -> datetime | None:
     return None
 
 
-async def _try_browser_homepage(domain: str, since: datetime) -> list[dict]:
-    """Use Playwright to load homepage and extract article links (Cloudflare bypass)."""
+async def _try_browser_homepage(domain: str, since: datetime, path: str = "/") -> list[dict]:
+    """Use Playwright to load the homepage (or `path` for category-targeted discovery)
+    and extract article links (Cloudflare bypass)."""
     try:
         from .browser import BrowserPool
     except ImportError:
@@ -280,7 +318,7 @@ async def _try_browser_homepage(domain: str, since: datetime) -> list[dict]:
         await pool.start()
         try:
             async with pool.page() as page:
-                await page.goto(f"https://www.{domain}/", wait_until="domcontentloaded", timeout=20000)
+                await page.goto(f"https://www.{domain}{path}", wait_until="domcontentloaded", timeout=20000)
                 await page.wait_for_timeout(3000)
 
                 links = await page.evaluate("""(domain) => {
@@ -294,10 +332,13 @@ async def _try_browser_homepage(domain: str, since: datetime) -> list[dict]:
                         const nonArticlePrefixes = ['/video/', '/news/author/', '/news/types/', '/rankings/',
                             '/topics/', '/topic/', '/section/', '/tag/', '/tags/', '/author/', '/authors/', '/podcasts/'];
                         const isNonArticlePrefix = nonArticlePrefixes.some(p => path.startsWith(p));
-                        const isUuidSlug = segments.length > 0 &&
-                            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segments[segments.length - 1]);
+                        const lastSeg = segments.length > 0 ? segments[segments.length - 1] : '';
+                        const isUuidSlug = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lastSeg);
+                        const isLongHeadlineSlug = segments.length >= 2 &&
+                            (lastSeg.match(/-/g) || []).length >= 4 && lastSeg.length > 25;
                         const isArticle = !isNonArticlePrefix && (
                             isUuidSlug ||
+                            isLongHeadlineSlug ||
                             path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
                             (segments.length >= 3 && ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s)))
                         );

@@ -97,15 +97,15 @@ def test_search_subcommand_site_short_flag(monkeypatch, capsys):
 def test_discover_subcommand(monkeypatch, capsys):
     captured = {}
 
-    async def fake_discover(domain, since, limit):
-        captured.update(domain=domain, since=since, limit=limit)
+    async def fake_discover(domain, since, limit, category=None):
+        captured.update(domain=domain, since=since, limit=limit, category=category)
         return {"ok": True, "count": 0}
 
     monkeypatch.setattr(main_mod.actions, "discover", fake_discover)
 
     exit_code, out = run_cli(monkeypatch, capsys, ["discover", "ft.com", "-d", "30d", "-l", "2", "--compact"])
     assert exit_code == 0
-    assert captured == {"domain": "ft.com", "since": "30d", "limit": 2}
+    assert captured == {"domain": "ft.com", "since": "30d", "limit": 2, "category": None}
 
 
 def test_install_browser_subcommand_is_sync(monkeypatch, capsys):
@@ -116,7 +116,7 @@ def test_install_browser_subcommand_is_sync(monkeypatch, capsys):
 
 
 def test_compact_flag_controls_indentation(monkeypatch, capsys):
-    async def fake_discover(domain, since, limit):
+    async def fake_discover(domain, since, limit, category=None):
         return {"ok": True, "count": 0}
 
     monkeypatch.setattr(main_mod.actions, "discover", fake_discover)

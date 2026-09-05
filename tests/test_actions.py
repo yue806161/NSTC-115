@@ -112,8 +112,8 @@ def test_install_browser_failure(monkeypatch):
 async def test_discover_wrapper_forwards_args(monkeypatch):
     captured = {}
 
-    async def fake_discover(domain, since="7d", limit=20):
-        captured.update(domain=domain, since=since, limit=limit)
+    async def fake_discover(domain, since="7d", limit=20, category=None):
+        captured.update(domain=domain, since=since, limit=limit, category=category)
         return {"ok": True}
 
     import crawl.discover as discover_mod
@@ -121,7 +121,7 @@ async def test_discover_wrapper_forwards_args(monkeypatch):
 
     result = await discover("ft.com", since="30d", limit=5)
     assert result == {"ok": True}
-    assert captured == {"domain": "ft.com", "since": "30d", "limit": 5}
+    assert captured == {"domain": "ft.com", "since": "30d", "limit": 5, "category": None}
 
 
 @pytest.mark.asyncio

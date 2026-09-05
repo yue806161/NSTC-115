@@ -16,7 +16,14 @@ def main():
     _common = argparse.ArgumentParser(add_help=False)
     _common.add_argument("--compact", action="store_true")
     _common.add_argument("--sites-js", type=Path, default=None)
-    _common.add_argument("-c", "--category", type=str, default=None)
+    _common.add_argument(
+        "-c", "--category", type=str, default=None,
+        help=(
+            "Free-text label for saved rows. For the 'sites' command, one of the "
+            "canonical codes in config/site_categories.json (see `crawler categories`) "
+            "additionally targets discovery at that category's section on each site."
+        ),
+    )
 
     _compact_only = argparse.ArgumentParser(add_help=False)
     _compact_only.add_argument("--compact", action="store_true")
@@ -36,6 +43,15 @@ def main():
     p_disc.add_argument("domain")
     p_disc.add_argument("-d", "--since", type=str, default="7d")
     p_disc.add_argument("-l", "--limit", type=int, default=20)
+    p_disc.add_argument(
+        "-c", "--category", type=str, default=None,
+        help="Canonical category code (see `crawler categories`) to target a specific section",
+    )
+
+    sub.add_parser(
+        "categories", help="List the canonical category taxonomy and per-site mappings",
+        parents=[_compact_only],
+    )
 
     p_cs = sub.add_parser("sites", help="Discover + batch fetch from specific sites", parents=[_common])
     p_cs.add_argument("sites", nargs="+", help="Domains, e.g. ft.com wsj.com")
@@ -64,6 +80,8 @@ def main():
     try:
         if args.command == "install-browser":
             result = actions.install_browser()
+        elif args.command == "categories":
+            result = actions.list_categories()
         else:
             result = asyncio.run(_dispatch(args))
     except KeyboardInterrupt:
@@ -96,7 +114,7 @@ async def _dispatch(args) -> dict:
             category=args.category,
         )
     if args.command == "discover":
-        return await actions.discover(args.domain, since=args.since, limit=args.limit)
+        return await actions.discover(args.domain, since=args.since, limit=args.limit, category=args.category)
     if args.command == "sites":
         return await actions.crawl_sites(
             args.sites,
