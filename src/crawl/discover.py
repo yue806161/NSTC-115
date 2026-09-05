@@ -6,7 +6,8 @@ from xml.etree import ElementTree as ET
 
 import httpx
 
-from .strategy import TIMEOUT, UA_GOOGLEBOT, UA_NORMAL
+from .sites import SiteStrategy
+from .strategy import TIMEOUT, UA_GOOGLEBOT, UA_NORMAL, build_headers
 
 RSS_PATHS = ["/feed", "/rss", "/rss.xml", "/atom.xml", "/feeds/all", "/feed/rss",
              "/index.xml", "/rss/news", "/feed.xml"]
@@ -41,7 +42,13 @@ def parse_since(since: str) -> datetime:
         return now - timedelta(days=7)
 
 
-async def discover(domain: str, since: str = "7d", limit: int = 20, category: str | None = None) -> dict:
+async def discover(
+    domain: str,
+    since: str = "7d",
+    limit: int = 20,
+    category: str | None = None,
+    strategy: SiteStrategy | None = None,
+) -> dict:
     """Discover recent articles from domain. Returns {ok, domain, count, articles}.
 
     If `category` is given, discovery is targeted at that category's section on
@@ -49,6 +56,13 @@ async def discover(domain: str, since: str = "7d", limit: int = 20, category: st
     waterfall, and articles are tagged with that category. A category with no
     known section path for this domain is a failure, not a silent fallback to
     unfiltered discovery -- we'd rather say "don't know" than mislabel content.
+
+    `strategy` is the domain's bypass strategy from sites.js (the same one
+    fetch_with_retries uses) -- passing it lets the homepage/category-page
+    scrape send the site's own referer/UA instead of a generic one. This
+    matters: reuters.com returns HTTP 401 to a bare User-Agent header and 200
+    to the exact same request with a Google referer attached, because that's
+    the strategy sites.js already has on file for it.
     """
     if category is not None:
         from . import categories
@@ -62,20 +76,21 @@ async def discover(domain: str, since: str = "7d", limit: int = 20, category: st
                 "domain": domain,
                 "error": f"no known '{category}' section for {domain}",
             }
-        return await _discover_at_path(domain, since, limit, path, category)
+        return await _discover_at_path(domain, since, limit, path, category, strategy)
 
-    return await _discover_at_path(domain, since, limit, path="", category=None)
+    return await _discover_at_path(domain, since, limit, path="", category=None, strategy=strategy)
 
 
 async def _discover_at_path(
-    domain: str, since: str, limit: int, path: str, category: str | None
+    domain: str, since: str, limit: int, path: str, category: str | None,
+    strategy: SiteStrategy | None = None,
 ) -> dict:
     since_dt = parse_since(since)
     articles: list[dict] = []
     source = ""
 
-    async with httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT) as client:
-        if not path:
+    if not path:
+        async with httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT) as client:
             rss_articles = await _try_rss(client, domain, since_dt)
             if rss_articles:
                 articles = rss_articles
@@ -86,8 +101,14 @@ async def _discover_at_path(
                     articles = sitemap_articles
                     source = "sitemap"
 
-        if not articles:
-            homepage_articles = await _try_homepage(client, domain, since_dt, path=path)
+    if not articles:
+        # Fresh connection, deliberately not reused from the RSS/sitemap probes
+        # above: reuters.com's bot defense flags the connection itself after
+        # several failed requests on it, and still blocks a same-connection
+        # homepage request that would otherwise succeed (200, real content)
+        # on a clean connection with the exact same headers.
+        async with httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT) as client:
+            homepage_articles = await _try_homepage(client, domain, since_dt, path=path, strategy=strategy)
             if homepage_articles:
                 articles = homepage_articles
                 source = "homepage" if not path else "category_page"
@@ -224,11 +245,21 @@ async def _parse_sitemap_index(client: httpx.AsyncClient, xml_text: str, since: 
     return []
 
 
-async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime, path: str = "") -> list[dict]:
-    """Extract article links from the homepage, or from `path` for category-targeted discovery."""
+async def _try_homepage(
+    client: httpx.AsyncClient, domain: str, since: datetime, path: str = "",
+    strategy: SiteStrategy | None = None,
+) -> list[dict]:
+    """Extract article links from the homepage, or from `path` for category-targeted discovery.
+
+    Uses the site's own bypass headers (referer/UA from sites.js) when given
+    one, falling back to a generic UA otherwise -- some sites (reuters.com)
+    401 a bare request and only let a request with their configured referer
+    through.
+    """
     base = f"https://www.{domain}"
+    headers = build_headers(strategy) if strategy else {"User-Agent": UA_NORMAL}
     try:
-        resp = await client.get(base + path, headers={"User-Agent": UA_NORMAL}, timeout=15)
+        resp = await client.get(base + path, headers=headers, timeout=15)
         if resp.status_code != 200:
             return []
     except Exception:

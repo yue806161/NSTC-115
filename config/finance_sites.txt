@@ -59,6 +59,18 @@ worldeconomics.com
 #                   block page that used to slip through as a fake success —
 #                   see strategy.py's _is_paywalled fix; this is the corrected
 #                   number, not the 100% reported earlier in testing)
+# reuters.com       real content once discover.py sent reuters.com's own
+#                   referer AND used a fresh connection for the homepage
+#                   scrape (it 401s a bare request, and even blocked a
+#                   same-connection follow-up after failed RSS/sitemap
+#                   probes on the same client) — was reported as fully
+#                   unusable (0%) for this entire testing session before
+#                   that fix landed. Real yield is noisy: -c markets and
+#                   -c macro_policy return genuinely on-topic articles
+#                   mixed with ticker/quote pages (e.g. /markets/quote/MCCc1/)
+#                   that pass the article-URL heuristic but are just price
+#                   data, not articles — expect roughly a third to half of
+#                   what's fetched to be real substantial content.
 
 # Unusable — discover finds no recent article links at all (no working
 # RSS/sitemap route, or the discovery request itself is blocked).
@@ -70,7 +82,6 @@ worldeconomics.com
 # voguebusiness.com
 # stocknews.com
 # bizjournals.com
-# reuters.com
 
 # wsj.com: excluded. discover.py's article-vs-section-page heuristic was
 # fixed for the non-article shapes found so far (/video/browse/, /news/author/,

@@ -26,11 +26,9 @@
       "verified": true,
       "category_paths": {
         "macro_policy": "/markets/econ-world/",
-        "markets": "/markets/",
-        "banking_credit": "/business/finance/",
-        "corporate": "/business/",
-        "technology": "/technology/"
-      }
+        "markets": "/markets/"
+      },
+      "note": "macro_policy and markets verified genuinely category-specific (different, on-topic, dated articles each) after fixing discover.py to send reuters.com's own referer -- it 401s a bare request otherwise (see git log). Dropped banking_credit/corporate/technology: /business/finance/, /business/, /technology/ each only surface 3 navigation-chrome links (elections page, subscribe link, copyright page), no real articles -- too thin to be useful, not wrong content."
     },
     "ft.com": {
       "site_type": "daily",

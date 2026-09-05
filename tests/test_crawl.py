@@ -44,7 +44,7 @@ async def test_crawl_sites_passes_through_free_text_category_unchanged(monkeypat
     feature existed."""
     captured = {}
 
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         captured["category"] = category
         return {"ok": True, "articles": []}
 
@@ -65,7 +65,7 @@ async def test_crawl_sites_targets_discovery_for_canonical_category(monkeypatch,
     to discover() so it can target that category's section on each site."""
     captured = {}
 
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         captured["category"] = category
         return {"ok": True, "articles": []}
 
@@ -85,7 +85,7 @@ async def test_crawl_sites_limit_applies_per_site_not_globally(monkeypatch, tmp_
     """Regression test: each site should get up to `limit` articles, not the
     whole merged list capped at `limit` (which starved later sites)."""
 
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         return {
             "ok": True,
             "articles": [
@@ -111,7 +111,7 @@ async def test_crawl_sites_limit_applies_per_site_not_globally(monkeypatch, tmp_
 
 @pytest.mark.asyncio
 async def test_crawl_sites_dedupes_across_sites(monkeypatch, tmp_path):
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         return {"ok": True, "articles": [{"url": "https://shared.com/x", "title": "dup"}]}
 
     async def fake_fetch_and_save(urls_to_fetch, out_dir, concurrency, progress, sites_map, category, label):
@@ -170,7 +170,7 @@ async def test_fetch_and_save_writes_manifest_and_marks_fetched(monkeypatch, tmp
         crawl_mod, "get_sites_map", lambda path: {"ft.com": SiteStrategy(domain="ft.com", name="Financial Times")}
     )
 
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         return {"ok": True, "articles": [{"url": "https://www.ft.com/a", "title": "ignored"}]}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)
@@ -193,7 +193,7 @@ async def test_fetch_and_save_reports_http_errors(monkeypatch, tmp_path):
     monkeypatch.setattr(crawl_mod, "fetch_with_retries", fake_fetch_with_retries)
     monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
 
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         return {"ok": True, "articles": [{"url": "https://x.com/a", "title": "t"}]}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)
@@ -206,7 +206,7 @@ async def test_fetch_and_save_reports_http_errors(monkeypatch, tmp_path):
 
 @pytest.mark.asyncio
 async def test_crawl_sites_no_results_short_circuits(monkeypatch, tmp_path):
-    async def fake_discover(domain, since="7d", limit=20, category=None):
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
         return {"ok": True, "articles": []}
 
     monkeypatch.setattr(crawl_mod, "discover", fake_discover)

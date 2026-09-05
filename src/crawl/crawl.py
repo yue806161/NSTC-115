@@ -41,7 +41,10 @@ async def crawl_sites(
 
     urls_to_fetch: list[dict] = []
     for domain in sites:
-        result = await discover(domain, since=since, limit=limit, category=targeted_category)
+        result = await discover(
+            domain, since=since, limit=limit, category=targeted_category,
+            strategy=sites_map.get(domain),
+        )
         if result.get("ok"):
             urls_to_fetch.extend(result.get("articles", []))
         elif progress and targeted_category:

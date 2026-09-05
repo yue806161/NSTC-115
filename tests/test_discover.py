@@ -350,6 +350,62 @@ async def test_try_homepage_extracts_matching_links():
     assert articles[0]["url"].endswith("/world/asia/a-real-news-story-today")
 
 
+@pytest.mark.asyncio
+@respx.mock
+async def test_try_homepage_uses_strategy_headers_when_given():
+    # Regression test: reuters.com 401s a bare request but returns 200 to the
+    # exact same request carrying its sites.js referer. _try_homepage must use
+    # the site's own bypass headers when given a strategy, not a fixed UA.
+    from crawl.discover import _try_homepage
+    from crawl.sites import SiteStrategy
+
+    route = respx.get("https://www.example.com").mock(
+        return_value=httpx.Response(200, text="<html><body>no links</body></html>")
+    )
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    strategy = SiteStrategy(domain="example.com", referer="google")
+    async with httpx.AsyncClient() as client:
+        await _try_homepage(client, "example.com", since, strategy=strategy)
+    assert route.calls[0].request.headers["referer"] == "https://www.google.com/"
+
+
+@pytest.mark.asyncio
+async def test_discover_uses_a_fresh_client_for_homepage_after_rss_sitemap_fail(monkeypatch):
+    # Regression test: reuters.com's bot defense flags the *connection* itself
+    # after several failed RSS/sitemap probes on it, and still blocks a same-
+    # connection homepage request that would otherwise succeed (200, real
+    # content) with the exact same headers on a clean connection. discover()
+    # must not reuse the RSS/sitemap client for the homepage attempt.
+    import crawl.discover as discover_mod
+
+    seen_clients: dict[str, object] = {}
+
+    async def fake_try_rss(client, domain, since):
+        seen_clients["rss"] = client
+        return []
+
+    async def fake_try_sitemap(client, domain, since):
+        seen_clients["sitemap"] = client
+        return []
+
+    async def fake_try_homepage(client, domain, since, path="", strategy=None):
+        seen_clients["homepage"] = client
+        return []
+
+    async def fake_try_browser_homepage(domain, since, path="/"):
+        return []
+
+    monkeypatch.setattr(discover_mod, "_try_rss", fake_try_rss)
+    monkeypatch.setattr(discover_mod, "_try_sitemap", fake_try_sitemap)
+    monkeypatch.setattr(discover_mod, "_try_homepage", fake_try_homepage)
+    monkeypatch.setattr(discover_mod, "_try_browser_homepage", fake_try_browser_homepage)
+
+    await discover("example.com", since="30d", limit=5)
+
+    assert seen_clients["rss"] is seen_clients["sitemap"]
+    assert seen_clients["homepage"] is not seen_clients["rss"]
+
+
 def test_strip_tracking_params_drops_query_and_fragment():
     assert (
         strip_tracking_params("https://www.ft.com/content/abc-123?syn-25a6b1a6=1")

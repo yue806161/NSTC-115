@@ -177,10 +177,14 @@ def install_browser() -> dict:
     }
 
 
-async def discover(domain: str, since: str = "7d", limit: int = 20, category: str | None = None) -> dict:
+async def discover(
+    domain: str, since: str = "7d", limit: int = 20, category: str | None = None,
+    sites_js: Path | None = None,
+) -> dict:
     from .discover import discover as _discover
 
-    return await _discover(domain, since=since, limit=limit, category=category)
+    sites = get_sites_map(sites_js or SITES_JS_DEFAULT)
+    return await _discover(domain, since=since, limit=limit, category=category, strategy=sites.get(domain))
 
 
 def list_categories() -> dict:

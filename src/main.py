@@ -47,6 +47,7 @@ def main():
         "-c", "--category", type=str, default=None,
         help="Canonical category code (see `crawler categories`) to target a specific section",
     )
+    p_disc.add_argument("--sites-js", type=Path, default=None)
 
     sub.add_parser(
         "categories", help="List the canonical category taxonomy and per-site mappings",
@@ -114,7 +115,10 @@ async def _dispatch(args) -> dict:
             category=args.category,
         )
     if args.command == "discover":
-        return await actions.discover(args.domain, since=args.since, limit=args.limit, category=args.category)
+        return await actions.discover(
+            args.domain, since=args.since, limit=args.limit, category=args.category,
+            sites_js=args.sites_js,
+        )
     if args.command == "sites":
         return await actions.crawl_sites(
             args.sites,
