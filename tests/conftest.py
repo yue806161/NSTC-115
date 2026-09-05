@@ -43,8 +43,16 @@ def sites_js_file(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def tmp_db_path(tmp_path: Path) -> Path:
-    return tmp_path / "articles.db"
+def mongo_collection():
+    """In-memory fake MongoDB collection (mongomock) -- never touches a real
+    MongoDB server, mirroring the project's existing rule that tests don't
+    hit real network or shared state."""
+    import mongomock
+
+    client = mongomock.MongoClient()
+    collection = client["test_db"]["fetched_articles"]
+    collection.create_index("url", unique=True)
+    return collection
 
 
 @pytest.fixture
