@@ -164,3 +164,41 @@ async def test_fetch_with_retries_uses_browser_for_block_js_sites(monkeypatch, f
     assert "xxxx" in html  # came from the fake browser page, not the httpx mock
     assert browser.closed is True
     assert pw.stopped is True
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_fetch_with_retries_does_not_pair_browser_status_with_stale_html(monkeypatch, fake_browser_factory):
+    # Regression test: the browser fallback used to reassign the same `status`
+    # variable shared with the httpx attempts to the *browser's* navigation
+    # status (resp.status), while `html` stayed whatever the last httpx
+    # response was. If the browser's own content then failed every quality
+    # check (falling through to the final fallback), the function returned
+    # the ORIGINAL blocked httpx html paired with the BROWSER's 200 status --
+    # a fake success a caller would treat as "got a real article".
+    import conftest
+    import crawl.browser as browser_mod
+
+    respx.get("https://example.com/a").mock(return_value=httpx.Response(403, text="blocked"))
+    respx.get(url__regex=r"https://web\.archive\.org/.*").mock(return_value=httpx.Response(404))
+
+    class FakeGotoResponse:
+        status = 200
+
+    async def fake_goto(self, *a, **k):
+        return FakeGotoResponse()
+
+    async def thin_content(self):
+        return "<html>too short to pass has_content</html>"
+
+    monkeypatch.setattr(conftest.FakePage, "goto", fake_goto)
+    monkeypatch.setattr(conftest.FakePage, "content", thin_content)
+
+    factory, pw, browser = fake_browser_factory()
+    monkeypatch.setattr(browser_mod, "async_playwright", factory)
+
+    html, status, dom_result = await fetch_with_retries(
+        "https://example.com/a", SiteStrategy(domain="example.com")
+    )
+    assert status == 403
+    assert html == "blocked"

@@ -309,12 +309,15 @@ def _is_article_url(url: str) -> bool:
     segments = [s for s in path.split("/") if s]
     if not segments:
         return False
+    # Must run before the UUID/date checks below: a dated or UUID-suffixed
+    # URL under an excluded prefix (e.g. wsj.com's /video/2026/05/12/clip)
+    # would otherwise match one of those first and never reach this check.
+    if path.startswith(_NON_ARTICLE_PATH_PREFIXES):
+        return False
     if _UUID_SLUG_RE.match(segments[-1]):
         return True
     if re.search(r"/\d{4}/\d{2}/", path):
         return True
-    if path.startswith(_NON_ARTICLE_PATH_PREFIXES):
-        return False
     last = segments[-1]
     if len(segments) >= 2 and last.count("-") >= 4 and len(last) > 25:
         return True

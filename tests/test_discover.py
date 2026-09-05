@@ -95,6 +95,19 @@ def test_is_article_url_rejects_two_segment_short_tag_page():
     assert not _is_article_url("https://www.americanbanker.com/tag/community-banking")
 
 
+def test_is_article_url_excluded_prefix_wins_over_date_and_uuid_checks():
+    # Regression test: the excluded-prefix check must run before the UUID/date
+    # checks, not after -- a dated or UUID-suffixed URL under an excluded
+    # prefix (e.g. wsj.com's /video/ section) previously matched the date/UUID
+    # check first and returned True before the prefix exclusion was ever
+    # reached, silently re-admitting exactly the non-article shapes
+    # _NON_ARTICLE_PATH_PREFIXES exists to reject.
+    assert not _is_article_url("https://www.wsj.com/video/2026/05/12/some-clip")
+    assert not _is_article_url(
+        "https://www.wsj.com/news/author/2026/05/03090a15-710a-4af4-b4e6-08ad42733668"
+    )
+
+
 @pytest.mark.parametrize(
     "date_str,expected",
     [

@@ -136,10 +136,9 @@ async def fetch_with_retries(
                         if strategy.useragent_custom:
                             await page.set_extra_http_headers({"User-Agent": strategy.useragent_custom})
                         try:
-                            resp = await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                            status = resp.status if resp else 0
+                            await page.goto(url, wait_until="domcontentloaded", timeout=30000)
                         except Exception:
-                            status = 0
+                            pass
                         try:
                             await page.wait_for_selector("article, [data-article], .article-body", timeout=8000)
                         except Exception:
