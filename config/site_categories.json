@@ -18,13 +18,8 @@
     "wsj.com": {
       "site_type": "daily",
       "verified": false,
-      "category_paths": {
-        "macro_policy": "/economy/",
-        "markets": "/markets/",
-        "banking_credit": "/finance/",
-        "corporate": "/business/",
-        "technology": "/tech/"
-      }
+      "category_paths": {},
+      "note": "Same failure as ft.com: /markets/ returned the identical 3-article set across repeated runs, and none of the 3 were actually about markets (a senator profile, an Iran story, a business feature) -- a generic/unauthenticated trending list, not section content. Untested for the other sections since wsj.com blocks both our fetch and the browser tool for direct verification, but no reason to expect them to behave differently. Left unmapped rather than mislabeling unrelated articles under 5 categories."
     },
     "reuters.com": {
       "site_type": "newswire",
