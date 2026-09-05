@@ -1,4 +1,5 @@
 """Discover recent articles from a supported site via RSS, sitemap, or homepage."""
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin, urlparse
@@ -280,9 +281,8 @@ async def _try_homepage(
     return articles
 
 
-_UUID_SLUG_RE = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
-)
+_UUID_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+_UUID_SLUG_RE = re.compile(rf"^{_UUID_PATTERN}$", re.IGNORECASE)
 
 # Path prefixes that are always section/topic/author/index pages, never a single
 # article, even when they happen to have enough depth/length to pass the generic
@@ -291,6 +291,18 @@ _NON_ARTICLE_PATH_PREFIXES = (
     "/video/", "/news/author/", "/news/types/", "/rankings/",
     "/topics/", "/topic/", "/section/", "/tag/", "/tags/",
     "/author/", "/authors/", "/podcasts/",
+)
+
+# Thresholds for the "long multi-word headline slug" rule (americanbanker.com's
+# /news/{long-slug} shape, too shallow to pass the generic depth checks).
+_LONG_SLUG_MIN_HYPHENS = 4
+_LONG_SLUG_MIN_LENGTH = 25
+
+# Path segments that read as article-section names -- combined with a path
+# depth requirement below, since alone these are too common to be reliable.
+_ARTICLE_KEYWORD_SEGMENTS = (
+    "/article", "/story", "/news/", "/opinion/", "/world/", "/politics/",
+    "/tech", "/science", "/business", "/finance",
 )
 
 
@@ -319,11 +331,13 @@ def _is_article_url(url: str) -> bool:
     if re.search(r"/\d{4}/\d{2}/", path):
         return True
     last = segments[-1]
-    if len(segments) >= 2 and last.count("-") >= 4 and len(last) > 25:
-        return True
-    if len(segments) >= 3 and any(
-        seg in path for seg in ["/article", "/story", "/news/", "/opinion/", "/world/", "/politics/", "/tech"]
+    if (
+        len(segments) >= 2
+        and last.count("-") >= _LONG_SLUG_MIN_HYPHENS
+        and len(last) > _LONG_SLUG_MIN_LENGTH
     ):
+        return True
+    if len(segments) >= 3 and any(seg in path for seg in _ARTICLE_KEYWORD_SEGMENTS):
         return True
     if len(segments) >= 3 and len(path) > 20:
         return True
@@ -350,6 +364,54 @@ def _parse_date(date_str: str | None) -> datetime | None:
     return None
 
 
+
+# Playwright-side port of _is_article_url()'s heuristic, generated from the
+# same Python constants above (_NON_ARTICLE_PATH_PREFIXES, _UUID_PATTERN,
+# _LONG_SLUG_MIN_*, _ARTICLE_KEYWORD_SEGMENTS) so the two can't drift apart --
+# previously these were two independently hand-maintained copies and had
+# already gone out of sync (the JS keyword list had 3 entries the Python one
+# didn't).
+_ARTICLE_HEURISTIC_JS = (
+    """(domain) => {
+        const articles = [];
+        const seen = new Set();
+        document.querySelectorAll('a[href]').forEach(a => {
+            const href = a.href;
+            if (!href) return;
+            const cleanHref = href.split('?')[0].split('#')[0];
+            if (seen.has(cleanHref)) return;
+            const path = new URL(href).pathname;
+            const segments = path.split('/').filter(Boolean);
+            const nonArticlePrefixes = __NON_ARTICLE_PREFIXES__;
+            const isNonArticlePrefix = nonArticlePrefixes.some(p => path.startsWith(p));
+            const lastSeg = segments.length > 0 ? segments[segments.length - 1] : '';
+            const isUuidSlug = new RegExp('^__UUID_PATTERN__$', 'i').test(lastSeg);
+            const isLongHeadlineSlug = segments.length >= 2 &&
+                (lastSeg.match(/-/g) || []).length >= __MIN_HYPHENS__ && lastSeg.length > __MIN_LENGTH__;
+            const isArticle = !isNonArticlePrefix && (
+                isUuidSlug ||
+                isLongHeadlineSlug ||
+                path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
+                (segments.length >= 3 && __KEYWORD_SEGMENTS__.some(s => path.includes(s)))
+            );
+            if (isArticle && href.includes(domain)) {
+                const title = a.textContent.trim().substring(0, 200);
+                if (title.length > 10) {
+                    seen.add(cleanHref);
+                    articles.push({url: cleanHref, title: title});
+                }
+            }
+        });
+        return articles;
+    }"""
+    .replace("__NON_ARTICLE_PREFIXES__", json.dumps(list(_NON_ARTICLE_PATH_PREFIXES)))
+    .replace("__UUID_PATTERN__", _UUID_PATTERN)
+    .replace("__MIN_HYPHENS__", str(_LONG_SLUG_MIN_HYPHENS))
+    .replace("__MIN_LENGTH__", str(_LONG_SLUG_MIN_LENGTH))
+    .replace("__KEYWORD_SEGMENTS__", json.dumps(list(_ARTICLE_KEYWORD_SEGMENTS)))
+)
+
+
 async def _try_browser_homepage(domain: str, since: datetime, path: str = "/") -> list[dict]:
     """Use Playwright to load the homepage (or `path` for category-targeted discovery)
     and extract article links (Cloudflare bypass)."""
@@ -367,39 +429,7 @@ async def _try_browser_homepage(domain: str, since: datetime, path: str = "/") -
                 await page.goto(f"https://www.{domain}{path}", wait_until="domcontentloaded", timeout=20000)
                 await page.wait_for_timeout(3000)
 
-                links = await page.evaluate("""(domain) => {
-                    const articles = [];
-                    const seen = new Set();
-                    document.querySelectorAll('a[href]').forEach(a => {
-                        const href = a.href;
-                        if (!href) return;
-                        const cleanHref = href.split('?')[0].split('#')[0];
-                        if (seen.has(cleanHref)) return;
-                        const path = new URL(href).pathname;
-                        const segments = path.split('/').filter(Boolean);
-                        const nonArticlePrefixes = ['/video/', '/news/author/', '/news/types/', '/rankings/',
-                            '/topics/', '/topic/', '/section/', '/tag/', '/tags/', '/author/', '/authors/', '/podcasts/'];
-                        const isNonArticlePrefix = nonArticlePrefixes.some(p => path.startsWith(p));
-                        const lastSeg = segments.length > 0 ? segments[segments.length - 1] : '';
-                        const isUuidSlug = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lastSeg);
-                        const isLongHeadlineSlug = segments.length >= 2 &&
-                            (lastSeg.match(/-/g) || []).length >= 4 && lastSeg.length > 25;
-                        const isArticle = !isNonArticlePrefix && (
-                            isUuidSlug ||
-                            isLongHeadlineSlug ||
-                            path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
-                            (segments.length >= 3 && ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s)))
-                        );
-                        if (isArticle && href.includes(domain)) {
-                            const title = a.textContent.trim().substring(0, 200);
-                            if (title.length > 10) {
-                                seen.add(cleanHref);
-                                articles.push({url: cleanHref, title: title});
-                            }
-                        }
-                    });
-                    return articles;
-                }""", domain)
+                links = await page.evaluate(_ARTICLE_HEURISTIC_JS, domain)
 
                 for item in links:
                     url = item.get("url", "")
