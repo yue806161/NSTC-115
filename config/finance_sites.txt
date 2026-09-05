@@ -65,12 +65,16 @@ worldeconomics.com
 #                   same-connection follow-up after failed RSS/sitemap
 #                   probes on the same client) — was reported as fully
 #                   unusable (0%) for this entire testing session before
-#                   that fix landed. Real yield is noisy: -c markets and
-#                   -c macro_policy return genuinely on-topic articles
-#                   mixed with ticker/quote pages (e.g. /markets/quote/MCCc1/)
-#                   that pass the article-URL heuristic but are just price
-#                   data, not articles — expect roughly a third to half of
-#                   what's fetched to be real substantial content.
+#                   that fix landed. Fetch success is now high (9/9 in the
+#                   final test run) but that overstates usefulness: only
+#                   roughly a third of what's fetched is genuinely on-topic
+#                   finance content -- the rest is ticker/quote pages
+#                   (/markets/quote/MCCc1/), photo-gallery caption pages
+#                   (url contains "-clone-"), and off-topic lifestyle/travel
+#                   pieces that all pass the article-URL heuristic without
+#                   being useful articles. Also fixed: _belongs_to_domain()
+#                   was accepting thomsonreuters.com (a different company's
+#                   site) as "on-domain" via bare substring match.
 
 # Unusable — discover finds no recent article links at all (no working
 # RSS/sitemap route, or the discovery request itself is blocked).
