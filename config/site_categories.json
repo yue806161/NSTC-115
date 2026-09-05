@@ -39,14 +39,9 @@
     },
     "ft.com": {
       "site_type": "daily",
-      "verified": true,
-      "category_paths": {
-        "macro_policy": "/global-economy",
-        "markets": "/markets",
-        "banking_credit": "/financials",
-        "corporate": "/companies",
-        "technology": "/technology"
-      }
+      "verified": false,
+      "category_paths": {},
+      "note": "Section paths (/global-economy, /markets, /financials, /companies, /technology) exist and load fine, but category-targeted discovery returns the exact same ~10 trending articles regardless of which section is requested -- confirmed by diffing the discovered URL lists across all 5 categories, byte-for-byte identical. ft.com appears to serve a generic/anonymous trending list on section fronts rather than section-specific content when not authenticated, consistent with its ~50% article-level paywall rate. Left unmapped rather than silently mislabeling the same generic articles under 5 different categories."
     },
     "barrons.com": {
       "site_type": "journal",
