@@ -3,6 +3,7 @@ import random
 
 import httpx
 
+from .quality import has_content, has_full_article, is_blocked
 from .sites import SiteStrategy
 
 UA_GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
@@ -101,13 +102,13 @@ async def fetch_with_retries(
         client = httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT)
     try:
         html, status = await fetch_page(url, strategy, client)
-        if status == 200 and _has_content(html) and not _is_paywalled(html):
+        if status == 200 and has_content(html) and not is_blocked(html):
             return html, status, None
 
         if not strategy or strategy.useragent != "googlebot":
             fallback = SiteStrategy(domain=(strategy.domain if strategy else ""), useragent="googlebot")
             html, status = await fetch_page(url, fallback, client)
-            if status == 200 and _has_content(html) and not _is_paywalled(html):
+            if status == 200 and has_content(html) and not is_blocked(html):
                 return html, status, None
 
         # Browser fallback — also extracts DOM directly
@@ -158,10 +159,10 @@ async def fetch_with_retries(
                     dom_result
                     and dom_result.get("text")
                     and len(dom_result["text"]) > 200
-                    and not _is_paywalled(dom_result["text"])
+                    and not is_blocked(dom_result["text"])
                 ):
                     return browser_html, 200, dom_result
-                if browser_html and _has_content(browser_html) and not _is_paywalled(browser_html):
+                if browser_html and has_content(browser_html) and not is_blocked(browser_html):
                     return browser_html, 200, None
             except Exception:
                 pass
@@ -170,14 +171,14 @@ async def fetch_with_retries(
         try:
             archive_url = f"https://web.archive.org/web/2/{url}"
             resp = await client.get(archive_url, headers={"User-Agent": UA_NORMAL}, follow_redirects=True)
-            if resp.status_code == 200 and _has_content(resp.text) and _has_full_article(resp.text):
+            if resp.status_code == 200 and has_content(resp.text) and has_full_article(resp.text):
                 return resp.text, 200, None
         except Exception:
             pass
 
-        if browser_html and _has_content(browser_html) and not _is_paywalled(browser_html):
+        if browser_html and has_content(browser_html) and not is_blocked(browser_html):
             return browser_html, 200, dom_result
-        if status == 200 and _is_paywalled(html):
+        if status == 200 and is_blocked(html):
             # Every fallback produced only paywalled content; report it as blocked
             # rather than a fake 200 so callers don't save paywall teaser text as an article.
             return html, 402, None
@@ -185,53 +186,3 @@ async def fetch_with_retries(
     finally:
         if own_client:
             await client.aclose()
-
-
-def _has_content(html: str) -> bool:
-    """Check if HTML has meaningful content (not just a paywall/redirect)."""
-    if len(html) < 500:
-        return False
-    lower = html.lower()
-    if "<article" in lower or "articlebody" in lower or "article-body" in lower:
-        return True
-    if lower.count("<p") > 3:
-        return True
-    return len(html) > 5000
-
-
-def _has_full_article(html: str) -> bool:
-    """Check if HTML likely contains a full article (not just first paragraph)."""
-    import re
-    paragraphs = re.findall(r'<p[^>]*>(.+?)</p>', html, re.DOTALL)
-    total_text = sum(len(re.sub(r'<[^>]+>', '', p)) for p in paragraphs)
-    return total_text > 800 or len(paragraphs) > 5
-
-
-def _is_paywalled(html: str) -> bool:
-    """Detect if page shows paywall truncation markers."""
-    markers = [
-        "log in or create an account to continue",
-        "subscribe to continue reading",
-        "sign in to continue",
-        "create a free account to continue",
-        "this article is for subscribers",
-        "to read the full story",
-        "register for free to continue reading",
-        "already a subscriber? sign in",
-        "want to read more?",
-        "unlock this article",
-        "premium content",
-        "members only",
-        "try unlimited access",
-        "join ft edit",
-        "subscribe to premium",
-        "subscribe to read",
-        "security verification",
-        "we apologise for any inconvenience",
-        "we apologize for any inconvenience",
-        "you don't have permission to access",
-        "errors.edgesuite.net",
-        "access denied",
-    ]
-    lower = html.lower()
-    return any(m in lower for m in markers)

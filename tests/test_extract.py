@@ -1,9 +1,7 @@
 from crawl.extract import (
-    _clean_paywall_text,
     _extract_author,
     _extract_date,
     _extract_title,
-    _looks_like_article,
     article_to_txt,
     extract_article,
 )
@@ -98,22 +96,6 @@ def test_extract_date_missing():
     assert _extract_date("<TEI></TEI>") == ""
 
 
-def test_clean_paywall_text_truncates_at_marker():
-    text = "Real content here.\nSubscribe to continue reading\nHidden paywall text"
-    cleaned = _clean_paywall_text(text)
-    assert cleaned == "Real content here."
-
-
-def test_clean_paywall_text_no_marker_passthrough():
-    text = "Just a normal article with no paywall markers at all."
-    assert _clean_paywall_text(text) == text
-
-
-def test_clean_paywall_text_strips_trailing_sign_in():
-    text = "Real content.\nSign in"
-    assert _clean_paywall_text(text) == "Real content."
-
-
 def test_article_to_txt_includes_all_fields():
     article = {
         "title": "A Title",
@@ -128,33 +110,6 @@ def test_article_to_txt_includes_all_fields():
     assert "Date: 2024-01-01" in txt
     assert "Source: https://example.com/a" in txt
     assert "Body text." in txt
-
-
-def test_looks_like_article_accepts_normal_prose():
-    text = "\n".join(f"This is paragraph number {i} with several ordinary words in it." for i in range(5))
-    assert _looks_like_article(text)
-
-
-def test_looks_like_article_rejects_teaser_card_dump():
-    # Regression test: a WSJ-style topic/collection page whose "content" is
-    # several unrelated teaser cards, each leaving a broken "By" byline and a
-    # bare comment-count number once flattened to plain text.
-    text = "\n".join([
-        "Some teaser headline about one story.",
-        "By",
-        "97",
-        "A different teaser headline about an unrelated story.",
-        "By",
-        "12",
-        "Yet another unrelated teaser headline.",
-        "By",
-        "3",
-    ])
-    assert not _looks_like_article(text)
-
-
-def test_looks_like_article_rejects_empty_text():
-    assert not _looks_like_article("")
 
 
 def test_extract_article_blanks_text_for_teaser_card_dom_result():

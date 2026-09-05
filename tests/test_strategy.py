@@ -9,9 +9,6 @@ from crawl.strategy import (
     UA_FACEBOOKBOT,
     UA_GOOGLEBOT,
     UA_NORMAL,
-    _has_content,
-    _has_full_article,
-    _is_paywalled,
     build_fallback_headers,
     build_headers,
     fetch_page,
@@ -70,59 +67,6 @@ def test_build_fallback_headers():
     headers = build_fallback_headers()
     assert headers["User-Agent"] == UA_GOOGLEBOT
     assert headers["Referer"] == REFERER_GOOGLE
-
-
-def test_has_content_rejects_short_html():
-    assert not _has_content("<html></html>")
-
-
-def test_has_content_accepts_article_tag():
-    assert _has_content("<article>" + "x" * 500 + "</article>")
-
-
-def test_has_full_article_counts_paragraph_text():
-    assert _has_full_article(LONG_ARTICLE_HTML)
-
-
-def test_has_full_article_rejects_thin_content():
-    assert not _has_full_article("<p>short</p>")
-
-
-@pytest.mark.parametrize("marker", [
-    "Subscribe to continue reading",
-    "This article is for subscribers",
-    "Premium content",
-])
-def test_is_paywalled_detects_markers(marker):
-    assert _is_paywalled(f"<html><body>{marker}</body></html>")
-
-
-def test_is_paywalled_detects_akamai_access_denied_block_page():
-    # Regression test: cnbc.com sometimes serves an Akamai edge "Access Denied"
-    # page instead of the article. It was passing every existing check (200
-    # status, >200 chars, no known paywall marker) and getting saved as if it
-    # were real article content.
-    html = (
-        'Access Denied\n\nYou don\'t have permission to access '
-        '"http://www.cnbc.com/2026/09/04/some-story.html" on this server.\n'
-        "Reference #18.4e4aaf8b.1788608454.72639433\n"
-        "https://errors.edgesuite.net/18.4e4aaf8b.1788608454.72639433"
-    )
-    assert _is_paywalled(html)
-
-
-def test_is_paywalled_detects_akamai_reference_only_variant():
-    # A shorter variant of the same block page that omits the "Access Denied"
-    # header text but still names the Akamai error host.
-    html = (
-        "Reference #18.4e4aaf8b.1788608451.72638254\n"
-        "https://errors.edgesuite.net/18.4e4aaf8b.1788608451.72638254"
-    )
-    assert _is_paywalled(html)
-
-
-def test_is_paywalled_false_for_clean_html():
-    assert not _is_paywalled(LONG_ARTICLE_HTML)
 
 
 @pytest.mark.asyncio
