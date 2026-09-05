@@ -196,9 +196,12 @@ def _parse_rss(xml_text: str, since: datetime, domain: str) -> list[dict]:
 
 
 def _belongs_to_domain(url: str, domain: str) -> bool:
-    """Reject links that point off-domain (e.g. an embedded YouTube video in an RSS/sitemap entry)."""
+    """Reject links that point off-domain (e.g. an embedded YouTube video in an
+    RSS/sitemap entry, or a different company's domain that happens to contain
+    ours as a trailing substring, like thomsonreuters.com vs reuters.com --
+    a bare substring check would wrongly accept that as "on-domain")."""
     hostname = urlparse(url).hostname
-    return bool(hostname and domain in hostname)
+    return bool(hostname and (hostname == domain or hostname.endswith("." + domain)))
 
 
 async def _try_sitemap(client: httpx.AsyncClient, domain: str, since: datetime) -> list[dict]:
@@ -286,8 +289,7 @@ async def _try_homepage(
         url = strip_tracking_params(urljoin(base, href))
         if url in seen:
             continue
-        parsed = urlparse(url)
-        if parsed.hostname and domain in parsed.hostname and _is_article_url(url):
+        if _belongs_to_domain(url, domain) and _is_article_url(url):
             seen.add(url)
             articles.append({"title": title, "url": url, "date": "", "domain": domain})
     return articles
@@ -392,6 +394,8 @@ _ARTICLE_HEURISTIC_JS = (
             if (!href) return;
             const cleanHref = href.split('?')[0].split('#')[0];
             if (seen.has(cleanHref)) return;
+            const hostname = new URL(href).hostname;
+            const belongsToDomain = hostname === domain || hostname.endsWith('.' + domain);
             const path = new URL(href).pathname;
             const segments = path.split('/').filter(Boolean);
             const nonArticlePrefixes = __NON_ARTICLE_PREFIXES__;
@@ -406,7 +410,7 @@ _ARTICLE_HEURISTIC_JS = (
                 path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
                 (segments.length >= 3 && __KEYWORD_SEGMENTS__.some(s => path.includes(s)))
             );
-            if (isArticle && href.includes(domain)) {
+            if (isArticle && belongsToDomain) {
                 const title = a.textContent.trim().substring(0, 200);
                 if (title.length > 10) {
                     seen.add(cleanHref);

@@ -53,6 +53,17 @@ def test_belongs_to_domain_no_hostname():
     assert not _belongs_to_domain("not-a-url", "ft.com")
 
 
+def test_belongs_to_domain_rejects_trailing_substring_match():
+    # Regression test: a bare `domain in hostname` substring check wrongly
+    # accepted thomsonreuters.com as "on-domain" for domain="reuters.com"
+    # (it's a trailing substring of "thomsonreuters.com"), letting an
+    # unrelated company's copyright/legal page get scraped and saved as if
+    # it were a reuters.com article.
+    assert not _belongs_to_domain("https://www.thomsonreuters.com/en/policies/copyright.html", "reuters.com")
+    # A genuine subdomain must still match.
+    assert _belongs_to_domain("https://blogs.reuters.com/some-post", "reuters.com")
+
+
 def test_is_article_url_date_path():
     assert _is_article_url("https://example.com/2024/01/some-story")
 
@@ -381,6 +392,29 @@ async def test_try_homepage_extracts_matching_links():
         articles = await _try_homepage(client, "example.com", since)
     assert len(articles) == 1
     assert articles[0]["url"].endswith("/world/asia/a-real-news-story-today")
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_try_homepage_rejects_trailing_substring_domain_match():
+    # Regression test: a link to a different company's site whose hostname
+    # happens to end with our target domain as a trailing substring (e.g.
+    # thomsonexample.com when scraping example.com) must not be accepted.
+    from crawl.discover import _try_homepage
+
+    html = (
+        "<html><body>"
+        "<a href='https://www.thomsonexample.com/en/policies/a-long-copyright-notice-page'>Copyright</a>"
+        "<a href='/world/asia/a-real-news-story-today'>A real news story today</a>"
+        "</body></html>"
+    )
+    respx.get("https://www.example.com").mock(return_value=httpx.Response(200, text=html))
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    async with httpx.AsyncClient() as client:
+        articles = await _try_homepage(client, "example.com", since)
+    urls = [a["url"] for a in articles]
+    assert not any("thomsonexample.com" in u for u in urls)
+    assert any(u.endswith("/world/asia/a-real-news-story-today") for u in urls)
 
 
 @pytest.mark.asyncio
