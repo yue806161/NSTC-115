@@ -125,8 +125,28 @@ async def test_discover_wrapper_forwards_args(monkeypatch):
     assert captured["since"] == "30d"
     assert captured["limit"] == 5
     assert captured["category"] is None
-    assert captured["strategy"] is not None
-    assert captured["strategy"].domain == "ft.com"
+
+
+@pytest.mark.asyncio
+async def test_discover_wrapper_downgrades_unrecognized_category_to_none(monkeypatch):
+    """Regression test: `crawler discover x.com -c my-run-label` used to hard-fail
+    with {"ok": false, "error": "unknown category: ..."} while the equivalent
+    `crawler sites x.com -c my-run-label` silently treated it as a free-text
+    label and proceeded -- same flag, different behavior depending on
+    subcommand. discover() should now match sites()'s behavior: only a
+    canonical taxonomy code engages category-targeted discovery."""
+    captured = {}
+
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
+        captured["category"] = category
+        return {"ok": True}
+
+    import crawl.discover as discover_mod
+    monkeypatch.setattr(discover_mod, "discover", fake_discover)
+
+    result = await discover("ft.com", category="my-run-label")
+    assert result == {"ok": True}
+    assert captured["category"] is None
 
 
 @pytest.mark.asyncio

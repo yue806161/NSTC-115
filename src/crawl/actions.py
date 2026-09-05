@@ -181,10 +181,15 @@ async def discover(
     domain: str, since: str = "7d", limit: int = 20, category: str | None = None,
     sites_js: Path | None = None,
 ) -> dict:
+    from . import categories
     from .discover import discover as _discover
 
     sites = get_sites_map(sites_js or SITES_JS_DEFAULT)
-    return await _discover(domain, since=since, limit=limit, category=category, strategy=sites.get(domain))
+    # Match crawl_sites()'s behavior: an unrecognized --category is treated as
+    # "don't target a section" rather than a hard failure, so the same flag
+    # behaves the same way regardless of which subcommand it's passed to.
+    targeted_category = category if category and categories.is_valid_category(category) else None
+    return await _discover(domain, since=since, limit=limit, category=targeted_category, strategy=sites.get(domain))
 
 
 def list_categories() -> dict:
