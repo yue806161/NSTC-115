@@ -1,41 +1,61 @@
 # English-language finance/business news domains for `crawler sites`.
-# Compiled from config/sites.js and verified by repeated `crawler sites` test runs
-# (see git log for fbffed2/f6c6ec4 for the bypass fixes these numbers reflect).
+# Compiled from config/sites.js, verified by repeated `crawler sites` test runs,
+# and filtered to match WSJ/FT/Reuters in genre (markets/macro/credit journalism,
+# not general business, lifestyle, tech, political, or trade-press content that
+# happens to mention money). See git log for fbffed2/f6c6ec4 (referer_custom +
+# browser-fallback decoupling) and the following commit (paywall/bot-block
+# false-positive fix in strategy.py + the /content/{uuid}-style-slug and
+# section/topic-page fixes to discover.py's _is_article_url) for the bypass
+# and data-quality fixes these numbers reflect.
 #
 # Usage:
 #   crawler sites $(grep -v '^#' config/finance_sites.txt) -d 7d -l 20 -c finance -p
-#
-# Reliable — ~100% fetch success across repeated runs.
+
+# Newswire-tier — matches WSJ/FT/Reuters genre (markets, macro, banking/credit).
 barrons.com
-forbes.com
-forbes.com.au
-fortune.com
-businessinsider.com
 cnbc.com
-qz.com
-politico.com
-benzinga.com
 investors.com
 investorschronicle.co.uk
 americanbanker.com
-hbr.org
-businessdesk.co.nz
-businesspost.ie
-business-standard.com
-economictimes.com
-financialexpress.com
-thehindubusinessline.com
-outlookbusiness.com
-worldeconomics.com
-macrobusiness.com.au
 mnimarkets.com
-businessoffashion.com
-axios.com
+
+# Stock-pick/listicle content — retail stock-tip aggregator, not journalism;
+# still investing-relevant so kept, but a different genre than the wire-tier above.
+benzinga.com
+
+# Macro reference data — GDP/economic-statistics database, not a daily newswire;
+# kept because the subject matter (macroeconomics) is directly relevant to
+# credit risk research, despite the non-news format.
+worldeconomics.com
+
+# Cut — different genre from WSJ/FT/Reuters (general business/lifestyle/tech/
+# political/fashion/opinion-blog content), even though fetch succeeds reliably:
+# forbes.com          broad wealth/lifestyle/tech magazine
+# fortune.com         general business magazine
+# businessinsider.com general news (tech, military, celebrity)
+# qz.com              lifestyle listicles
+# politico.com        pure politics, no finance angle
+# hbr.org             management/leadership advice, not markets news
+# outlookbusiness.com Indian general business magazine
+# macrobusiness.com.au political-economic opinion blog
+# businessoffashion.com fashion industry trade press
+# axios.com           general news/politics/media
+# forbes.com.au        regional general-business magazine
+# businessdesk.co.nz   regional general-business magazine
+# businesspost.ie      regional general-business magazine
+# business-standard.com Indian regional general-business paper
+# economictimes.com    Indian regional general-business paper
+# financialexpress.com Indian regional general-business paper
+# thehindubusinessline.com Indian regional general-business paper
 
 # Partial — bot defenses block a meaningful share of fetches; include only if
-# partial coverage is acceptable for the use case.
-# marketwatch.com   ~53% ok (rest HTTP 401 — Dow Jones DataDome)
-# economist.com     ~33% ok (rest HTTP 403 — blocks even the browser fallback)
+# partial coverage is acceptable for the use case. Success rates fluctuate
+# run-to-run (these defenses score risk probabilistically, not by fixed rule),
+# so treat these as rough ranges, not exact figures.
+# marketwatch.com   ~30-55% ok (rest HTTP 401 — Dow Jones DataDome)
+# economist.com     ~0-33% ok (rest HTTP 403 — blocks even the browser fallback)
+# ft.com            ~40-53% ok (rest correctly rejected as HTTP 402 paywalled,
+#                   confirmed genuine full-article text on the successes)
 
 # Unusable — discover finds no recent article links at all (no working
 # RSS/sitemap route, or the discovery request itself is blocked).
@@ -47,3 +67,13 @@ axios.com
 # voguebusiness.com
 # stocknews.com
 # bizjournals.com
+# reuters.com
+
+# wsj.com: excluded. discover.py's article-vs-section-page heuristic was
+# fixed for the non-article shapes found so far (/video/browse/, /news/author/,
+# /news/types/, /rankings/), but wsj.com keeps surfacing new non-article shapes
+# (e.g. /news/collection/, newsletter/about pages under /opinion/) that the
+# fix doesn't cover — this looks like an open-ended whack-a-mole on wsj.com's
+# URL space rather than a fixable finite set. Don't trust wsj.com fetch
+# "success" without spot-checking the actual content.
+# wsj.com
