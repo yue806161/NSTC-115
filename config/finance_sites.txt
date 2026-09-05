@@ -13,7 +13,6 @@
 
 # Newswire-tier — matches WSJ/FT/Reuters genre (markets, macro, banking/credit).
 barrons.com
-cnbc.com
 investors.com
 investorschronicle.co.uk
 americanbanker.com
@@ -56,6 +55,10 @@ worldeconomics.com
 # economist.com     ~0-33% ok (rest HTTP 403 — blocks even the browser fallback)
 # ft.com            ~40-53% ok (rest correctly rejected as HTTP 402 paywalled,
 #                   confirmed genuine full-article text on the successes)
+# cnbc.com          ~27% ok (rest were a 200-status Akamai "Access Denied"
+#                   block page that used to slip through as a fake success —
+#                   see strategy.py's _is_paywalled fix; this is the corrected
+#                   number, not the 100% reported earlier in testing)
 
 # Unusable — discover finds no recent article links at all (no working
 # RSS/sitemap route, or the discovery request itself is blocked).
