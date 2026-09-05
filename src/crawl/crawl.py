@@ -10,7 +10,7 @@ import httpx
 from database.articles import mark_fetched
 
 from . import categories
-from .discover import discover
+from .discover import discover, strip_tracking_params
 from .extract import article_to_txt, extract_article
 from .search import search_sites
 from .sites import SITES_JS_DEFAULT, domain_from_url, get_sites_map
@@ -90,12 +90,20 @@ async def crawl_search(
 
 
 def _dedupe(items: list[dict]) -> list[dict]:
+    """Drop items whose URL (ignoring query string/fragment) already appeared.
+
+    Tracking params (utm_*, ft.com's ?syn-25a6b1a6=1, ...) would otherwise
+    let the same article through twice under two "different" URLs.
+    """
     seen = set()
     unique: list[dict] = []
     for item in items:
         url = item.get("url", "")
-        if url and url not in seen:
-            seen.add(url)
+        if not url:
+            continue
+        key = strip_tracking_params(url)
+        if key not in seen:
+            seen.add(key)
             unique.append(item)
     return unique
 

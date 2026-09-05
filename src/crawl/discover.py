@@ -11,6 +11,18 @@ from .strategy import TIMEOUT, UA_GOOGLEBOT, UA_NORMAL
 RSS_PATHS = ["/feed", "/rss", "/rss.xml", "/atom.xml", "/feeds/all", "/feed/rss",
              "/index.xml", "/rss/news", "/feed.xml"]
 
+
+def strip_tracking_params(url: str) -> str:
+    """Drop the query string and fragment from an article URL.
+
+    Article permalinks rarely encode distinct content in query params --
+    they're tracking noise (ft.com's ?syn-25a6b1a6=1, utm_* params, etc.) --
+    so keeping them around causes the same article to be counted (and even
+    fetched/saved) as several distinct "discovered" URLs.
+    """
+    parsed = urlparse(url)
+    return parsed._replace(query="", fragment="").geturl()
+
 SITEMAP_PATHS = ["/sitemap.xml", "/sitemap-index.xml", "/sitemap_index.xml",
                  "/news-sitemap.xml", "/sitemap-news.xml"]
 
@@ -227,7 +239,7 @@ async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime,
     for m in re.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>([^<]{5,120})</a>', resp.text):
         href = m.group(1)
         title = m.group(2).strip()
-        url = urljoin(base, href)
+        url = strip_tracking_params(urljoin(base, href))
         if url in seen:
             continue
         parsed = urlparse(url)
@@ -326,7 +338,9 @@ async def _try_browser_homepage(domain: str, since: datetime, path: str = "/") -
                     const seen = new Set();
                     document.querySelectorAll('a[href]').forEach(a => {
                         const href = a.href;
-                        if (!href || seen.has(href)) return;
+                        if (!href) return;
+                        const cleanHref = href.split('?')[0].split('#')[0];
+                        if (seen.has(cleanHref)) return;
                         const path = new URL(href).pathname;
                         const segments = path.split('/').filter(Boolean);
                         const nonArticlePrefixes = ['/video/', '/news/author/', '/news/types/', '/rankings/',
@@ -345,8 +359,8 @@ async def _try_browser_homepage(domain: str, since: datetime, path: str = "/") -
                         if (isArticle && href.includes(domain)) {
                             const title = a.textContent.trim().substring(0, 200);
                             if (title.length > 10) {
-                                seen.add(href);
-                                articles.push({url: href, title: title});
+                                seen.add(cleanHref);
+                                articles.push({url: cleanHref, title: title});
                             }
                         }
                     });

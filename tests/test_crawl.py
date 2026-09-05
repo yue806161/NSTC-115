@@ -18,6 +18,16 @@ def test_dedupe_removes_duplicate_urls_keeps_order():
     assert [i["url"] for i in result] == ["https://a.com/1", "https://a.com/2"]
 
 
+def test_dedupe_ignores_tracking_params():
+    items = [
+        {"url": "https://ft.com/content/abc"},
+        {"url": "https://ft.com/content/abc?syn-25a6b1a6=1"},
+    ]
+    result = _dedupe(items)
+    assert len(result) == 1
+    assert result[0]["url"] == "https://ft.com/content/abc"
+
+
 def test_slugify_basic():
     assert _slugify("Hello, World!") == "hello-world"
 

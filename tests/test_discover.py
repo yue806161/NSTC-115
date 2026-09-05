@@ -12,6 +12,7 @@ from crawl.discover import (
     _parse_sitemap,
     discover,
     parse_since,
+    strip_tracking_params,
 )
 from conftest import make_rss, make_sitemap
 
@@ -347,6 +348,37 @@ async def test_try_homepage_extracts_matching_links():
         articles = await _try_homepage(client, "example.com", since)
     assert len(articles) == 1
     assert articles[0]["url"].endswith("/world/asia/a-real-news-story-today")
+
+
+def test_strip_tracking_params_drops_query_and_fragment():
+    assert (
+        strip_tracking_params("https://www.ft.com/content/abc-123?syn-25a6b1a6=1")
+        == "https://www.ft.com/content/abc-123"
+    )
+    assert strip_tracking_params("https://example.com/a#section") == "https://example.com/a"
+    assert strip_tracking_params("https://example.com/a") == "https://example.com/a"
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_try_homepage_dedupes_same_article_with_different_tracking_params():
+    # Regression test: ft.com lists the same article twice on one page --
+    # once as a bare /content/{uuid} link and once with a tracking query
+    # string (?syn-25a6b1a6=1) attached -- and both must collapse to one.
+    from crawl.discover import _try_homepage
+
+    html = (
+        "<html><body>"
+        "<a href='/content/6bde3e74-9a7c-4528-9b9c-42a14eec0414'>Jefferies fund caught with $500mn exposure</a>"
+        "<a href='/content/6bde3e74-9a7c-4528-9b9c-42a14eec0414?syn-25a6b1a6=1'>Jefferies fund caught with $500mn exposure</a>"
+        "</body></html>"
+    )
+    respx.get("https://www.example.com").mock(return_value=httpx.Response(200, text=html))
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    async with httpx.AsyncClient() as client:
+        articles = await _try_homepage(client, "example.com", since)
+    assert len(articles) == 1
+    assert "?" not in articles[0]["url"]
 
 
 @pytest.mark.asyncio
