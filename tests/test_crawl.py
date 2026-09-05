@@ -81,6 +81,34 @@ async def test_crawl_sites_targets_discovery_for_canonical_category(monkeypatch,
 
 
 @pytest.mark.asyncio
+async def test_crawl_sites_reports_skipped_domains_without_progress_flag(monkeypatch, tmp_path):
+    """Regression test: a domain with no category mapping used to be visible
+    only via a stderr progress note gated on -p/--progress. It must now show
+    up in the returned result itself, with progress left at its default
+    (False), so a caller reading the JSON result alone can tell "skipped,
+    no config" apart from "ran fine, nothing new today"."""
+
+    async def fake_discover(domain, since="7d", limit=20, category=None, strategy=None):
+        if domain == "no-mapping.com":
+            return {"ok": False, "domain": domain, "error": "no known 'markets' section for no-mapping.com"}
+        return {"ok": True, "articles": []}
+
+    async def fake_fetch_and_save(urls_to_fetch, out_dir, concurrency, progress, sites_map, category, label):
+        return {"urls": urls_to_fetch, **label}
+
+    monkeypatch.setattr(crawl_mod, "discover", fake_discover)
+    monkeypatch.setattr(crawl_mod, "_fetch_and_save", fake_fetch_and_save)
+    monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
+
+    result = await crawl_sites(
+        ["reuters.com", "no-mapping.com"], out_dir=tmp_path, category="markets"
+    )
+    assert result["skipped_domains"] == [
+        {"domain": "no-mapping.com", "error": "no known 'markets' section for no-mapping.com"}
+    ]
+
+
+@pytest.mark.asyncio
 async def test_crawl_sites_limit_applies_per_site_not_globally(monkeypatch, tmp_path):
     """Regression test: each site should get up to `limit` articles, not the
     whole merged list capped at `limit` (which starved later sites)."""
@@ -213,5 +241,8 @@ async def test_crawl_sites_no_results_short_circuits(monkeypatch, tmp_path):
     monkeypatch.setattr(crawl_mod, "get_sites_map", lambda path: {})
 
     result = await crawl_sites(["x.com"], out_dir=tmp_path)
-    assert result == {"since": "7d", "ok": True, "total": 0, "success": 0, "failed": 0, "results": []}
+    assert result == {
+        "since": "7d", "ok": True, "total": 0, "success": 0, "failed": 0, "results": [],
+        "skipped_domains": [],
+    }
     assert not (tmp_path / "manifest.json").exists()

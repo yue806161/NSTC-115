@@ -40,6 +40,7 @@ async def crawl_sites(
     targeted_category = category if category and categories.is_valid_category(category) else None
 
     urls_to_fetch: list[dict] = []
+    skipped: list[dict] = []
     for domain in sites:
         result = await discover(
             domain, since=since, limit=limit, category=targeted_category,
@@ -47,16 +48,23 @@ async def crawl_sites(
         )
         if result.get("ok"):
             urls_to_fetch.extend(result.get("articles", []))
-        elif progress and targeted_category:
-            _emit_progress_note(f"skipping {domain}: {result.get('error')}")
+        else:
+            skipped.append({"domain": domain, "error": result.get("error")})
+            if progress:
+                _emit_progress_note(f"skipping {domain}: {result.get('error')}")
     # limit already applies per-site (each discover() call above is capped at `limit`);
     # don't re-truncate the merged list or later sites get starved by earlier ones.
     urls_to_fetch = _dedupe(urls_to_fetch)
 
-    return await _fetch_and_save(
+    result = await _fetch_and_save(
         urls_to_fetch, out_dir, concurrency, progress, sites_map, category,
         label={"since": since},
     )
+    # Always report skipped domains in the result itself (not just stderr via
+    # -p/--progress), so a domain with no category mapping isn't silently
+    # indistinguishable from "ran fine, nothing new today".
+    result["skipped_domains"] = skipped
+    return result
 
 
 async def crawl_search(
