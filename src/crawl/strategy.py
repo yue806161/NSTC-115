@@ -154,9 +154,14 @@ async def fetch_with_retries(
                         browser_html = await page.content()
                 finally:
                     await pool.stop()
-                if dom_result and dom_result.get("text") and len(dom_result["text"]) > 200:
+                if (
+                    dom_result
+                    and dom_result.get("text")
+                    and len(dom_result["text"]) > 200
+                    and not _is_paywalled(dom_result["text"])
+                ):
                     return browser_html, 200, dom_result
-                if browser_html and _has_content(browser_html):
+                if browser_html and _has_content(browser_html) and not _is_paywalled(browser_html):
                     return browser_html, 200, None
             except Exception:
                 pass
@@ -170,8 +175,12 @@ async def fetch_with_retries(
         except Exception:
             pass
 
-        if browser_html and _has_content(browser_html):
+        if browser_html and _has_content(browser_html) and not _is_paywalled(browser_html):
             return browser_html, 200, dom_result
+        if status == 200 and _is_paywalled(html):
+            # Every fallback produced only paywalled content; report it as blocked
+            # rather than a fake 200 so callers don't save paywall teaser text as an article.
+            return html, 402, None
         return html, status, None
     finally:
         if own_client:
@@ -213,6 +222,13 @@ def _is_paywalled(html: str) -> bool:
         "unlock this article",
         "premium content",
         "members only",
+        "try unlimited access",
+        "join ft edit",
+        "subscribe to premium",
+        "subscribe to read",
+        "security verification",
+        "we apologise for any inconvenience",
+        "we apologize for any inconvenience",
     ]
     lower = html.lower()
     return any(m in lower for m in markers)

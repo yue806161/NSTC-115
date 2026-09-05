@@ -205,20 +205,44 @@ async def _try_homepage(client: httpx.AsyncClient, domain: str, since: datetime)
     return articles
 
 
+_UUID_SLUG_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
+)
+
+# Path prefixes that are always section/topic/author/index pages, never a single
+# article, even when they happen to have enough depth/length to pass the generic
+# checks below (e.g. wsj.com's /news/author/joanna-stern or /video/browse/tech).
+_NON_ARTICLE_PATH_PREFIXES = (
+    "/video/", "/news/author/", "/news/types/", "/rankings/",
+    "/topics/", "/topic/", "/section/", "/tag/", "/tags/",
+    "/author/", "/authors/", "/podcasts/",
+)
+
+
 def _is_article_url(url: str) -> bool:
-    """Heuristic: URL looks like an article (has date pattern or article path).
+    """Heuristic: URL looks like an individual article, not a section/topic/author page.
 
     Requires enough path depth so bare section/topic pages (e.g. wsj.com's
-    /world/africa) aren't mistaken for individual articles.
+    /world/africa) aren't mistaken for individual articles, while still
+    recognizing flat CMS slugs like ft.com/investorschronicle.co.uk's
+    /content/{uuid} article URLs, which have too little path depth to pass
+    the depth-based checks otherwise.
     """
     path = urlparse(url).path
+    segments = [s for s in path.split("/") if s]
+    if not segments:
+        return False
+    if _UUID_SLUG_RE.match(segments[-1]):
+        return True
     if re.search(r"/\d{4}/\d{2}/", path):
         return True
-    if path.count("/") >= 3 and any(
+    if path.startswith(_NON_ARTICLE_PATH_PREFIXES):
+        return False
+    if len(segments) >= 3 and any(
         seg in path for seg in ["/article", "/story", "/news/", "/opinion/", "/world/", "/politics/", "/tech"]
     ):
         return True
-    if path.count("/") >= 3 and len(path) > 20:
+    if len(segments) >= 3 and len(path) > 20:
         return True
     return False
 
@@ -266,8 +290,17 @@ async def _try_browser_homepage(domain: str, since: datetime) -> list[dict]:
                         const href = a.href;
                         if (!href || seen.has(href)) return;
                         const path = new URL(href).pathname;
-                        const isArticle = path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
-                            ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s));
+                        const segments = path.split('/').filter(Boolean);
+                        const nonArticlePrefixes = ['/video/', '/news/author/', '/news/types/', '/rankings/',
+                            '/topics/', '/topic/', '/section/', '/tag/', '/tags/', '/author/', '/authors/', '/podcasts/'];
+                        const isNonArticlePrefix = nonArticlePrefixes.some(p => path.startsWith(p));
+                        const isUuidSlug = segments.length > 0 &&
+                            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segments[segments.length - 1]);
+                        const isArticle = !isNonArticlePrefix && (
+                            isUuidSlug ||
+                            path.match(/\\/\\d{4}\\/\\d{2}\\//) ||
+                            (segments.length >= 3 && ['/article', '/story', '/news/', '/opinion/', '/world/', '/politics/', '/tech', '/science', '/business', '/finance'].some(s => path.includes(s)))
+                        );
                         if (isArticle && href.includes(domain)) {
                             const title = a.textContent.trim().substring(0, 200);
                             if (title.length > 10) {
