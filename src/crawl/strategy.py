@@ -36,15 +36,18 @@ def build_headers(strategy: SiteStrategy) -> dict[str, str]:
         else:
             headers["User-Agent"] = UA_NORMAL
 
-    ref = strategy.referer.lower() if strategy.referer else ""
-    if ref == "google":
-        headers["Referer"] = REFERER_GOOGLE
-    elif ref == "facebook":
-        headers["Referer"] = REFERER_FACEBOOK
-    elif ref == "twitter":
-        headers["Referer"] = REFERER_TWITTER
-    elif not strategy.useragent and not strategy.useragent_custom:
-        headers["Referer"] = REFERER_GOOGLE
+    if strategy.referer_custom:
+        headers["Referer"] = strategy.referer_custom
+    else:
+        ref = strategy.referer.lower() if strategy.referer else ""
+        if ref == "google":
+            headers["Referer"] = REFERER_GOOGLE
+        elif ref == "facebook":
+            headers["Referer"] = REFERER_FACEBOOK
+        elif ref == "twitter":
+            headers["Referer"] = REFERER_TWITTER
+        elif not strategy.useragent and not strategy.useragent_custom:
+            headers["Referer"] = REFERER_GOOGLE
 
     if strategy.random_ip:
         ip = f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
@@ -85,12 +88,13 @@ async def fetch_with_retries(
 ) -> tuple[str, int, dict | None]:
     """Try primary strategy, fallback to googlebot, then browser, then archive.org.
 
-    use_browser: True=force browser, False=skip browser, None=auto (block_js only).
+    use_browser: True=force browser, False=skip browser, None=auto (try browser as a last
+    resort for any site once the httpx attempts fail, regardless of its bypass_type — plain
+    header/UA spoofing can't solve a JS challenge, so a real browser is worth one attempt
+    whatever the block reason).
     Returns (html, status_code, dom_result_or_None).
     """
-    should_browser = use_browser if use_browser is not None else (
-        strategy is not None and strategy.bypass_type() == "block_js"
-    )
+    should_browser = use_browser if use_browser is not None else strategy is not None
 
     own_client = client is None
     if own_client:

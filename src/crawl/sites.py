@@ -27,6 +27,7 @@ class SiteStrategy:
     useragent: str = ""
     useragent_custom: str = ""
     referer: str = ""
+    referer_custom: str = ""
     random_ip: str = ""
     allow_cookies: bool = False
     block_regex: str = ""
@@ -38,6 +39,8 @@ class SiteStrategy:
             return "ua:custom"
         if self.useragent:
             return f"ua:{self.useragent}"
+        if self.referer_custom:
+            return "referer:custom"
         if self.referer:
             return f"referer:{self.referer}"
         if self.cs_dompurify:
@@ -86,6 +89,7 @@ def _build_strategy(domain: str, name: str, props: dict) -> SiteStrategy:
         useragent=props.get("useragent", ""),
         useragent_custom=props.get("useragent_custom", ""),
         referer=props.get("referer", ""),
+        referer_custom=props.get("referer_custom", ""),
         random_ip=props.get("random_ip", ""),
         allow_cookies=bool(props.get("allow_cookies")),
         block_regex=props.get("block_regex_str", ""),
