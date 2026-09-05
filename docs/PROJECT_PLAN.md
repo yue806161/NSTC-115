@@ -1,6 +1,6 @@
 # 專案計劃：信用風險文本訊號語料庫
 
-> **最後更新**：2026-09-06 ｜ **版本**：`crawler` v0.1.11 ｜ **分支**：`feature/bpc-fetch-eval`
+> **最後更新**：2026-09-06 ｜ **版本**：`crawler` v0.2.0 ｜ **分支**：`feature/bpc-fetch-eval`
 >
 > 本文件整理這個 crawler 專案目前的實際狀態、已驗證的資料來源、已知限制，以及下一步建議。**所有數字都是實測結果，不是理論值**——凡是標「未驗證」的地方，代表還沒有花時間去抽查內容，不代表它一定有問題，只是還不能保證。
 
@@ -23,6 +23,7 @@
 - **reuters.com 是特例**：抓取「技術上」100% 成功，但實際只有約 1/3 內容真的跟研究主題相關，其餘是報價頁/畫廊頁/離題內容——**抓取成功不等於內容有用**，這是目前最大的資料品質風險。
 - **wsj.com 維持不可用**：真的被 DataDome 擋死，不是我們程式碼的問題。
 - 這次 session 累積修了 **16 個 bug**（見 [§6](#6-bug-修復紀錄供追溯依-commit-順序)），多數集中在 `discover.py` 的連結判斷跟 `strategy.py` 的內容品質檢查。
+- **v0.2.0**：資料庫從 sqlite 換成 MongoDB（連線用 `MONGODB_URI` 環境變數，預設本機），舊的 557 筆測試資料沒有搬過去，直接從零開始。
 
 ---
 
@@ -38,7 +39,7 @@ strategy.py  →  用網站對應的繞過策略抓內文（httpx → googlebot 
 extract.py   →  把 HTML/DOM 轉成純文字，過濾掉不是文章的內容
 quality.py   →  內容品質判斷集中在此（付費牆/擋牆偵測、拼貼列表頁偵測⋯）
 categories.py → 統一分類 + 網站類型標記 + 分類鎖定用的網址對照表
-database/articles.py → 寫進 data/articles.db 的 fetched_articles 表
+database/articles.py → 寫進 MongoDB 的 fetched_articles collection（v0.2.0 起，之前是 sqlite）
 ```
 
 判斷「這是不是一篇真文章」分兩層：
@@ -134,6 +135,7 @@ database/articles.py → 寫進 data/articles.db 的 fetched_articles 表
 | 14 | 分類/discover 一致性修正：`discover` 的 `-c` 驗證對齊 `sites`；`crawl_sites()` 結果加上 `skipped_domains`；JS 版文章網址判斷改成從 Python 常數生成 | CLI 一致性、JS/Python 不再各自維護 |
 | 15 | 首頁 scrape 連線策略微調（先試共用連線省交握，失敗才換新連線）；`_parse_rss()`/`_parse_sitemap()` 也套用追蹤參數去重 | 效能 + 資料品質 |
 | 16 | `_belongs_to_domain()` 用字串包含判斷網域，`thomsonreuters.com` 被誤判成 `reuters.com` 的一部分 | 今天最後一輪測試手動抽查才發現，8 角度審查沒抓到；已修成精確主機名比對（Python + JS 兩版都修） |
+| 17 | **v0.2.0**：資料庫從 sqlite 換成 MongoDB | `database/articles.py` 改用 `pymongo`，連線資訊改用 `MONGODB_URI`/`MONGODB_DB` 環境變數（預設本機 `mongodb://localhost:27017`）；`data/articles.db` 裡原本 557 筆測試資料沒有搬過去，MongoDB 端從零開始；測試改用 `mongomock` 假物件，不連真的 MongoDB；`pyproject.toml` 加了 `pymongo==4.18.0`（主依賴）跟 `mongomock==4.3.0`（測試依賴） |
 
 完整 commit 訊息請見 `git log`，每個都寫了「為什麼」跟怎麼驗證的。
 

@@ -3,6 +3,12 @@
 ## 相依資料
 
 - `config/sites.js`：bpc-fetch（`src/crawl`）需要的站台繞過策略設定檔，來自 BPC（Bypass Paywalls Clean）瀏覽器擴充功能。
+- MongoDB：抓到的文章存在 MongoDB 的 `fetched_articles` collection（資料庫名稱 `bpc_fetch`）。連線資訊用環境變數設定：
+  ```bash
+  export MONGODB_URI="mongodb://localhost:27017"   # 沒設就用這個預設值
+  export MONGODB_DB="bpc_fetch"                     # 沒設也有這個預設值
+  ```
+  本機或 Docker 起一個 MongoDB 就能用；要接 Atlas 之類的雲端服務，把 `MONGODB_URI` 換成對應的連線字串即可。
 
 ## 安裝
 
@@ -23,7 +29,7 @@ pip install -e .
 crawler fetch "https://www.ft.com/content/xxxx" -o ./articles -c finance -i
 ```
 - `-o` / `--out-dir`：存檔資料夾
-- `-i` / `--incremental`：已經抓過（`data/articles.db` 裡查得到）就跳過
+- `-i` / `--incremental`：已經抓過（MongoDB 的 `fetched_articles` 裡查得到）就跳過
 - `-c` / `--category`：自己標記分類（例如 `finance`），程式不會自動判斷
 - `--sites-js`：改用別份 sites.js（沒有短旗標，少用）
 
@@ -85,10 +91,10 @@ result = asyncio.run(fetch("https://www.ft.com/content/xxxx", category="finance"
 pip install -e ".[test]"
 pytest --cov=src --cov-report=term-missing
 ```
-130+ 個測試、90% 覆蓋率，全部用假的 HTTP／瀏覽器物件跑，不會打到真實網路或動到 `data/articles.db`。
+160+ 個測試、90% 覆蓋率，全部用假的 HTTP／瀏覽器物件跑（資料庫測試用 `mongomock` 假物件），不會打到真實網路或連到真的 MongoDB。
 
 ## 已知限制
 
-- `reuters.com`／`wsj.com` 有部署 DataDome，`ft.com` 有 Cloudflare Bot Management，這個工具的 UA/Referer 偽裝手法對這類商用機器人防禦成功率很低（實測 ft.com ~13%、wsj.com ~33%、reuters.com 0%），且同一個網址每次結果可能不一樣（機率式風險評分，不是固定規則）。
+- `reuters.com`／`wsj.com`／`ft.com` 這幾家有部署商用機器人防禦（DataDome／Cloudflare Bot Management／Akamai），這個工具的 UA/Referer 偽裝手法成功率有限，而且同一個網址每次結果可能不一樣（機率式風險評分，不是固定規則）。目前逐站實測的成功率跟資料品質細節見 [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)，不在這裡重複列數字（會跟那邊的紀錄不同步）。
 - `search` 指令需要自行申請 `BRAVE_API_KEY`。
 - `category` 欄位沒有自動分類邏輯，需要呼叫時自己傳。
