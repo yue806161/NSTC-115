@@ -52,19 +52,15 @@
       "verified": true,
       "category_paths": {
         "macro_policy": "/economy/",
-        "markets": "/us-markets/",
         "banking_credit": "/finance/"
-      }
+      },
+      "note": "macro_policy and banking_credit verified genuinely category-specific (different, on-topic, dated articles each). Dropped 'markets': /us-markets/ is dominated by data-table widgets rather than headline links, so our scraper only ever finds one real article link there (a stale 2023 evergreen page) -- not wrong content like ft.com/wsj.com/investors.com, just too thin to be useful."
     },
     "investors.com": {
       "site_type": "daily",
-      "verified": true,
-      "category_paths": {
-        "macro_policy": "/category/news/economy/",
-        "markets": "/category/market-trend/stock-market-today/",
-        "corporate": "/category/research/ibd-stock-analysis/",
-        "technology": "/category/news/technology/"
-      }
+      "verified": false,
+      "category_paths": {},
+      "note": "Same failure as ft.com/wsj.com: all 4 category paths returned the identical 5-item list regardless of category, and none of the 5 were even individual articles -- they were investors.com's own generic sub-navigation/index pages (Stock Market Data, Stock Lists, The Big Picture, ...) that appear on every page's sidebar. Emptied category_paths rather than mislabeling navigation chrome as category-specific articles."
     },
     "investorschronicle.co.uk": {
       "site_type": "journal",
