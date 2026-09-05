@@ -97,6 +97,30 @@ def test_is_paywalled_detects_markers(marker):
     assert _is_paywalled(f"<html><body>{marker}</body></html>")
 
 
+def test_is_paywalled_detects_akamai_access_denied_block_page():
+    # Regression test: cnbc.com sometimes serves an Akamai edge "Access Denied"
+    # page instead of the article. It was passing every existing check (200
+    # status, >200 chars, no known paywall marker) and getting saved as if it
+    # were real article content.
+    html = (
+        'Access Denied\n\nYou don\'t have permission to access '
+        '"http://www.cnbc.com/2026/09/04/some-story.html" on this server.\n'
+        "Reference #18.4e4aaf8b.1788608454.72639433\n"
+        "https://errors.edgesuite.net/18.4e4aaf8b.1788608454.72639433"
+    )
+    assert _is_paywalled(html)
+
+
+def test_is_paywalled_detects_akamai_reference_only_variant():
+    # A shorter variant of the same block page that omits the "Access Denied"
+    # header text but still names the Akamai error host.
+    html = (
+        "Reference #18.4e4aaf8b.1788608451.72638254\n"
+        "https://errors.edgesuite.net/18.4e4aaf8b.1788608451.72638254"
+    )
+    assert _is_paywalled(html)
+
+
 def test_is_paywalled_false_for_clean_html():
     assert not _is_paywalled(LONG_ARTICLE_HTML)
 

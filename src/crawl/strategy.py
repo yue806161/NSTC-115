@@ -229,6 +229,9 @@ def _is_paywalled(html: str) -> bool:
         "security verification",
         "we apologise for any inconvenience",
         "we apologize for any inconvenience",
+        "you don't have permission to access",
+        "errors.edgesuite.net",
+        "access denied",
     ]
     lower = html.lower()
     return any(m in lower for m in markers)
