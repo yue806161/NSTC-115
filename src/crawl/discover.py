@@ -101,13 +101,25 @@ async def _discover_at_path(
                 if sitemap_articles:
                     articles = sitemap_articles
                     source = "sitemap"
+            if not articles:
+                # Try the homepage on this same connection first -- cheap, and
+                # works for most domains (only reuters.com-style bot defenses
+                # that flag the *connection* after failed probes on it need
+                # the fresh-connection retry below, which costs an extra
+                # TLS handshake).
+                homepage_articles = await _try_homepage(client, domain, since_dt, path=path, strategy=strategy)
+                if homepage_articles:
+                    articles = homepage_articles
+                    source = "homepage"
 
     if not articles:
-        # Fresh connection, deliberately not reused from the RSS/sitemap probes
-        # above: reuters.com's bot defense flags the connection itself after
-        # several failed requests on it, and still blocks a same-connection
-        # homepage request that would otherwise succeed (200, real content)
-        # on a clean connection with the exact same headers.
+        # Fresh connection: either category-targeted discovery (no RSS/sitemap
+        # phase happened above to share a connection with), or the shared
+        # connection's homepage attempt just failed. Some sites' bot defenses
+        # flag the connection itself after several failed requests on it, and
+        # still block a same-connection homepage request that would otherwise
+        # succeed (200, real content) on a clean connection with the exact
+        # same headers -- see reuters.com.
         async with httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT) as client:
             homepage_articles = await _try_homepage(client, domain, since_dt, path=path, strategy=strategy)
             if homepage_articles:
@@ -166,7 +178,7 @@ def _parse_rss(xml_text: str, since: datetime, domain: str) -> list[dict]:
         if date and date < since:
             continue
         if link and title and _belongs_to_domain(link, domain):
-            articles.append({"title": title, "url": link, "date": str(date.date()) if date else "", "domain": domain})
+            articles.append({"title": title, "url": strip_tracking_params(link), "date": str(date.date()) if date else "", "domain": domain})
 
     # Atom
     for entry in root.iter("{http://www.w3.org/2005/Atom}entry"):
@@ -178,7 +190,7 @@ def _parse_rss(xml_text: str, since: datetime, domain: str) -> list[dict]:
         if date and date < since:
             continue
         if link and title and _belongs_to_domain(link, domain):
-            articles.append({"title": title, "url": link, "date": str(date.date()) if date else "", "domain": domain})
+            articles.append({"title": title, "url": strip_tracking_params(link), "date": str(date.date()) if date else "", "domain": domain})
 
     return articles
 
@@ -219,7 +231,7 @@ def _parse_sitemap(xml_text: str, since: datetime, domain: str) -> list[dict]:
         if date and date < since:
             continue
         if loc and _belongs_to_domain(loc, domain) and _is_article_url(loc):
-            articles.append({"title": "", "url": loc, "date": str(date.date()) if date else "", "domain": domain})
+            articles.append({"title": "", "url": strip_tracking_params(loc), "date": str(date.date()) if date else "", "domain": domain})
     return articles
 
 

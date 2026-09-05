@@ -154,6 +154,19 @@ def test_parse_rss_filters_by_since():
     assert "Old" not in titles
 
 
+def test_parse_rss_strips_tracking_params():
+    # Regression test: strip_tracking_params() was only applied to homepage-
+    # scraped links; an RSS-sourced link with a tracking query string used to
+    # be stored as-is, so the same story discovered via RSS on two separate
+    # runs with two different tracking params (?utm_source=twitter vs
+    # ?utm_source=facebook) would both pass the DB's url UNIQUE constraint as
+    # "new" articles.
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    xml = make_rss([("Story", "https://www.ft.com/content/abc-123?utm_source=twitter")])
+    articles = _parse_rss(xml, since, "ft.com")
+    assert articles[0]["url"] == "https://www.ft.com/content/abc-123"
+
+
 def test_parse_sitemap_drops_off_domain_and_non_article_urls():
     since = datetime.now(timezone.utc) - timedelta(days=30)
     xml = make_sitemap([
@@ -166,6 +179,13 @@ def test_parse_sitemap_drops_off_domain_and_non_article_urls():
     assert "https://www.ft.com/content/2024/01/a-real-story-here" in urls
     assert not any("evil.com" in u for u in urls)
     assert "https://www.ft.com/" not in urls
+
+
+def test_parse_sitemap_strips_tracking_params():
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    xml = make_sitemap(["https://www.ft.com/content/2024/01/a-real-story-here?syn-25a6b1a6=1"])
+    articles = _parse_sitemap(xml, since, "ft.com")
+    assert articles[0]["url"] == "https://www.ft.com/content/2024/01/a-real-story-here"
 
 
 @pytest.mark.asyncio
@@ -417,6 +437,36 @@ async def test_discover_uses_a_fresh_client_for_homepage_after_rss_sitemap_fail(
 
     assert seen_clients["rss"] is seen_clients["sitemap"]
     assert seen_clients["homepage"] is not seen_clients["rss"]
+
+
+@pytest.mark.asyncio
+async def test_discover_reuses_rss_client_for_homepage_when_it_succeeds(monkeypatch):
+    # The fresh-connection retry (previous test) costs an extra TLS handshake,
+    # so it should only happen when the shared RSS/sitemap connection's own
+    # homepage attempt fails -- most domains don't have reuters.com's
+    # connection-flagging bot defense, and shouldn't pay for the workaround.
+    import crawl.discover as discover_mod
+
+    homepage_calls: list[object] = []
+
+    async def fake_try_rss(client, domain, since):
+        return []
+
+    async def fake_try_sitemap(client, domain, since):
+        return []
+
+    async def fake_try_homepage(client, domain, since, path="", strategy=None):
+        homepage_calls.append(client)
+        return [{"title": "A story", "url": "https://www.example.com/a", "date": "", "domain": domain}]
+
+    monkeypatch.setattr(discover_mod, "_try_rss", fake_try_rss)
+    monkeypatch.setattr(discover_mod, "_try_sitemap", fake_try_sitemap)
+    monkeypatch.setattr(discover_mod, "_try_homepage", fake_try_homepage)
+
+    result = await discover("example.com", since="30d", limit=5)
+
+    assert result["count"] == 1
+    assert len(homepage_calls) == 1  # no second (fresh-connection) attempt needed
 
 
 def test_strip_tracking_params_drops_query_and_fragment():
