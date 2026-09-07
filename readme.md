@@ -1,5 +1,35 @@
 環境名稱:NSTC-115-1
 
+## 新環境安裝步驟
+
+在一台全新的電腦上要重新跑起來，照順序做：
+
+1. **裝 Python 環境**：裝 Miniforge（或任何 conda 發行版），建立環境（名稱不強制要叫 `NSTC-115-1`，只是沿用習慣）：
+   ```bash
+   conda create -n NSTC-115-1 python=3.11
+   conda activate NSTC-115-1
+   ```
+2. **拉專案 + 裝套件**：
+   ```bash
+   git clone https://github.com/yue806161/NSTC-115-CreditRisk_TextSignals.git
+   cd NSTC-115-CreditRisk_TextSignals
+   pip install -e ".[test]"
+   ```
+   這裡用 `pip install -e`，專案沒有用 `uv`（沒有 `uv.lock`／`environment.yml`），`pyproject.toml` 是標準 setuptools 設定。
+3. **裝 Playwright 瀏覽器**（少數站台需要瀏覽器繞過才用得到）：
+   ```bash
+   crawler install-browser
+   ```
+4. **準備 MongoDB**：本機灌一個、用 Docker 起一個容器，或直接接 Atlas 之類的雲端服務都可以，細節見下面「相依資料」。
+5. **（選用）`BRAVE_API_KEY`**：只有要用 `search` 指令才需要，見下面「使用方法」。
+6. **驗證裝好了沒**：
+   ```bash
+   pytest --cov=src --cov-report=term-missing
+   ```
+   測試全部用假物件跑（`mongomock`／假瀏覽器），不需要真的 MongoDB 或網路連線就能過，過了就代表環境裝對了。
+
+`config/sites.js` 已經 commit 進 repo，`git clone` 下來就有，不用另外去抓 BPC 擴充功能的設定檔。
+
 ## 相依資料
 
 - `config/sites.js`：bpc-fetch（`src/crawl`）需要的站台繞過策略設定檔，來自 BPC（Bypass Paywalls Clean）瀏覽器擴充功能。
