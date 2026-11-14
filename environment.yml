@@ -1,0 +1,20 @@
+# Same environment as news-to-db (named NSTC-115-2 on the local Windows
+# machine, NSTC-115-text-project in news-to-db's environment.yml), plus the NLP packages.
+# Add to an existing env:  mamba env update -n <env-name> -f environment.yml
+# For CUDA on the lab machine, install torch from https://pytorch.org first.
+name: NSTC-115-text-project
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pymongo
+  - pip
+  - pip:
+      - spacy>=3.7,<4
+      - gensim>=4.3
+      - transformers>=4.40,<5
+      - torch
+      - pyyaml
+      - pandas
+      - pycountry
+      - pytest

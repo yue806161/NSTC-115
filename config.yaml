@@ -1,0 +1,55 @@
+# Pipeline settings. Relative paths are resolved against this file's folder.
+# Items marked "TBD" depend on the paper behind Figure 2 and must not be guessed.
+
+source:
+  backend: sqlite                 # sqlite (local test) | mongo (lab machine)
+  sqlite_path: ../news-to-db/Data/sqlite/sample.db   # opened read-only
+  mongo_uri: null                 # null -> $MONGODB_URI, else mongodb://localhost:27017
+  mongo_db: 115_Text_Project
+  mongo_collections:              # source label -> collection (read-only)
+    FT: FinancialTimes
+    WSJ: WSJ
+
+output:
+  backend: sqlite                 # sqlite | mongo
+  sqlite_path: output/results.db
+  mongo_db: 115_Text_Project
+  mongo_prefix: credit_           # results go to credit_<table>; needs --write
+  csv_dir: output
+
+filters:
+  exclude_sections: []            # TBD: sections to drop before cleaning
+  # Inclusive publication_date range (YYYY-MM-DD, null = no bound). Articles
+  # outside it, or without a parsable date, are skipped. Some downloads
+  # contain stray 2026 articles, hence the upper bound.
+  date_from: 1996-01-01
+  date_to: 2003-12-31
+
+clean:
+  spacy_model: en_core_web_sm
+  batch_size: 32
+  n_process: 1
+  max_chars: 2000000
+  drop_entity_labels: [ORG, PERSON, GPE, NORP, LOC]
+  lm_dictionary: resource/Loughran-McDonald_MasterDictionary.csv
+  min_token_len: 2
+
+topic:
+  method: null                    # TBD: source_lda (needs professor's sign-off on any substitute)
+  num_topics: null                # TBD
+  threshold: null                 # TBD
+  dictionary:
+    no_below: 2                   # placeholder for the local sample
+    no_above: 0.9
+    keep_n: 100000
+  out_dir: output/topic
+
+sentiment:
+  model: yiyanghkust/finbert-tone
+  spacy_model: en_core_web_sm
+  batch_size: 32
+  max_length: 512
+  device: auto                    # auto | cpu | cuda
+
+aggregate:
+  freq: D                         # TBD: D (daily) | W | M

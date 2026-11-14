@@ -1,0 +1,49 @@
+from datetime import date
+
+import pytest
+
+from csent.dates import to_date
+from csent.db import source_label
+from csent.sentiment import article_score
+
+
+def test_to_date_formats():
+    assert to_date("Aug 11 , 2026") == date(2026, 8, 11)
+    assert to_date("2026-08-11") == date(2026, 8, 11)
+    assert to_date("May 1996") is None
+
+
+def test_source_label_handles_stray_spaces():
+    assert source_label("Financia l Times; London (UK)") == "FT"
+    assert source_label("Wall Street Journal, Eastern edition") == "WSJ"
+    assert source_label("Something else") is None
+
+
+def test_article_score():
+    s = article_score(["positive", "negative", "negative", "neutral"])
+    assert s["score"] == pytest.approx(-0.25)
+    assert (s["n_positive"], s["n_negative"], s["n_neutral"]) == (1, 2, 1)
+    assert article_score([])["score"] is None
+
+
+def test_cleaner_drops_entities_countries_stopwords_and_lm_words():
+    pytest.importorskip("spacy")
+    from csent.clean import Cleaner
+
+    cfg = {
+        "clean": {
+            "spacy_model": "en_core_web_sm",
+            "batch_size": 4,
+            "n_process": 1,
+            "max_chars": 100000,
+            "drop_entity_labels": ["ORG", "PERSON", "GPE", "NORP", "LOC"],
+            "min_token_len": 2,
+        }
+    }
+    cleaner = Cleaner(cfg, lm_words={"default", "strong"})
+    (tokens,) = cleaner.run(
+        ["Goldman Sachs warned that bond defaults in Argentina were rising despite strong loan demand."]
+    )
+    assert "bond" in tokens and "loan" in tokens
+    for dropped in ("goldman", "sachs", "argentina", "that", "the", "default", "strong"):
+        assert dropped not in tokens
