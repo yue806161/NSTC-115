@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from csent.dates import to_date
-from csent.db import source_label
+from csent.storage import source_label
 from csent.sentiment import article_score
 
 
@@ -47,3 +47,23 @@ def test_cleaner_drops_entities_countries_stopwords_and_lm_words():
     assert "bond" in tokens and "loan" in tokens
     for dropped in ("goldman", "sachs", "argentina", "that", "the", "default", "strong"):
         assert dropped not in tokens
+
+
+def test_hash_sample_is_deterministic_and_salted():
+    from csent.utils import in_hash_sample
+
+    ids = [f"id{i}" for i in range(5000)]
+    a = [in_hash_sample(i, 0.1) for i in ids]
+    assert a == [in_hash_sample(i, 0.1) for i in ids]
+    assert 0.07 < sum(a) / len(ids) < 0.13
+    b = [in_hash_sample(i, 0.1, salt="heldout:") for i in ids]
+    assert a != b
+
+
+def test_auc():
+    import numpy as np
+
+    from csent.evaluation.metrics import auc
+
+    assert auc(np.array([0.9, 0.8, 0.1, 0.2]), np.array([1, 1, 0, 0])) == 1.0
+    assert auc(np.array([0.1, 0.2, 0.9, 0.8]), np.array([1, 1, 0, 0])) == 0.0
