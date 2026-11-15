@@ -10,3 +10,4 @@ refference/
 
 # Downloaded resources (LM dictionary, model caches)
 resource/*.csv
+resource/prior_subjects/

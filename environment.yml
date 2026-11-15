@@ -17,4 +17,5 @@ dependencies:
       - pyyaml
       - pandas
       - pycountry
+      - numba
       - pytest
