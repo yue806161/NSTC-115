@@ -14,7 +14,8 @@ from itertools import islice
 from pathlib import Path
 
 from csent.config import base_parser, load_config, setup_logging
-from csent.db import batched, iter_filtered, open_source, open_store
+from csent.storage import iter_filtered, open_source, open_store
+from csent.utils import batched, in_hash_sample
 
 log = logging.getLogger("csent.clean")
 
@@ -92,6 +93,15 @@ class Cleaner:
         docs = self.nlp.pipe(texts, batch_size=self.batch_size, n_process=self.n_process)
         return [self.tokens(d) for d in docs]
 
+    def stream(self, articles):
+        """Yield (article, tokens) through a single nlp.pipe call, so worker
+        processes start once instead of once per batch."""
+        pairs = ((a["full_text"], a) for a in articles)
+        for doc, art in self.nlp.pipe(
+            pairs, as_tuples=True, batch_size=self.batch_size, n_process=self.n_process
+        ):
+            yield art, self.tokens(doc)
+
 
 def main() -> int:
     parser = base_parser(__doc__)
@@ -99,6 +109,12 @@ def main() -> int:
         "--skip-lm",
         action="store_true",
         help="Run without the LM dictionary (local testing only; sentiment words stay in)",
+    )
+    parser.add_argument(
+        "--sample-rate",
+        type=float,
+        default=None,
+        help="Keep this fraction of articles, chosen by a hash of the id (same sample every run)",
     )
     args = parser.parse_args()
     setup_logging()
@@ -118,12 +134,14 @@ def main() -> int:
     cleaner = Cleaner(cfg, lm_words)
     source, store = open_source(cfg), open_store(cfg, args.write)
     done = set() if args.overwrite else store.existing_ids("clean_tokens")
-    todo = islice((a for a in iter_filtered(source, cfg, args.source) if a["id"] not in done), args.limit)
+    articles = iter_filtered(source, cfg, args.source)
+    if args.sample_rate is not None:
+        articles = (a for a in articles if in_hash_sample(a["id"], args.sample_rate))
+    todo = islice((a for a in articles if a["id"] not in done), args.limit)
 
     total, started = 0, time.time()
     try:
-        for batch in batched(todo, 200):
-            token_lists = cleaner.run([a["full_text"] for a in batch])
+        for batch in batched(cleaner.stream(todo), 500):
             rows = [
                 {
                     "id": a["id"],
@@ -132,7 +150,7 @@ def main() -> int:
                     "n_tokens": len(toks),
                     "tokens": toks,
                 }
-                for a, toks in zip(batch, token_lists)
+                for a, toks in batch
             ]
             store.upsert("clean_tokens", rows)
             total += len(rows)
