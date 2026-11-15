@@ -1,0 +1,101 @@
+# EXPERIMENT: v1 (paper) settings on ~2,000 articles, the size of the
+# paper's Reuters experiment. Results in output/v1_2k/.
+# Relative paths are resolved against this file's folder.
+# Items marked "TBD" depend on the paper behind Figure 2 and must not be guessed.
+
+source:
+  backend: sqlite                 # sqlite (local test) | mongo (lab machine)
+  sqlite_path: ../news-to-db/Data/sqlite/sample.db   # opened read-only
+  mongo_uri: null                 # null -> $MONGODB_URI, else mongodb://localhost:27017
+  mongo_db: 115_Text_Project
+  mongo_collections:              # source label -> collection (read-only)
+    FT: FinancialTimes
+    WSJ: WSJ
+
+output:
+  backend: sqlite                 # sqlite | mongo
+  sqlite_path: output/v1_2k/results.db
+  mongo_db: 115_Text_Project
+  mongo_prefix: credit_           # results go to credit_<table>; needs --write
+  csv_dir: output/v1_2k
+
+filters:
+  exclude_sections: []            # TBD: sections to drop before cleaning
+  # Skip articles with fewer words than this: ProQuest leaves "無法使用。"
+  # (text not available) for ~8,500 WSJ articles, plus table-only stubs.
+  min_words: 30
+  # Inclusive publication_date range (YYYY-MM-DD, null = no bound). Articles
+  # outside it, or without a parsable date, are skipped. Some downloads
+  # contain stray 2026 articles, hence the upper bound.
+  date_from: 1996-01-01
+  date_to: 2003-12-31
+
+clean:
+  spacy_model: en_core_web_sm
+  batch_size: 32
+  n_process: 6
+  max_chars: 2000000
+  drop_entity_labels: [ORG, PERSON, GPE, NORP, LOC]
+  lm_dictionary: resource/Loughran-McDonald_MasterDictionary.csv
+  min_token_len: 2
+
+topic:
+  # PROVISIONAL test settings: the paper's prior texts, topic counts and
+  # threshold are unknown. Values below only make the test model run.
+  # Source-LDA settings follow Wood et al. (Reuters experiment) where the
+  # paper gives them; knowledge sources, free-topic count and threshold
+  # come from the (unseen) credit paper and are PROVISIONAL.
+  prior_dir: resource/prior_subjects  # PROVISIONAL: credit/*.txt = 5 credit topics, other/*.txt = 150
+                                  # ProQuest-tag topics (scripts/fetch_knowledge_sources.py)
+  num_free_topics: 100            # authors' code (Reuters run, -K=100); PROVISIONAL for our data.
+                                  # Also the number of topics left after pruning
+  mu: 0.7                         # paper (Reuters): mean of the Gaussian prior on lambda
+  sigma: 0.3                      # paper (Reuters): its standard deviation
+  lambda_steps: 25                # authors' code (Reuters run, -A=25): points on [mu-2sigma, mu+2sigma] within [0, 1]
+  g_grid: 21                      # lambda grid for estimating g
+  g_samples: 20                   # Dirichlet draws per grid point for g
+  epsilon: 2.220446049250313e-16  # authors' code: DBL_EPSILON (paper: "very small positive number")
+  alpha: null                     # null = paper's 50/T
+  beta: null                      # null = paper's 200/V (free topics)
+  pruning: authors_code           # authors_code | none (csent/topic/source_lda/pruning.py)
+  burn: 100                       # authors' code: prune least-used topics every 100 iterations, down to num_free_topics by 3/4 of the run
+  threshold: 0.2                  # PROVISIONAL: min share of credit topics to select
+  iterations: 1000                # paper: converged after 1,000 iterations
+  seed: 42
+  dictionary:
+    no_below: 5
+    no_above: 0.5
+    keep_n: 100000
+  out_dir: output/v1_2k/topic
+
+evaluation:
+  # Used only by scripts/quick_test.py, never by the pipeline itself.
+  # An article counts as credit-related when ProQuest gave it any of these
+  # subject tags. Labels are built by
+  # scripts/build_credit_labels.py into <topic.out_dir>/credit_labels.csv.
+  credit_subjects: [bankruptcy, bankruptcy reorganization, bankruptcy & receivership,
+                    bankruptcy laws, personal bankruptcy, insolvency, receivership,
+                    liquidation, company activities - closures & receiverships,
+                    debt restructuring, debt cancellation, debt exchanges,
+                    credit ratings, credit rating, bond ratings, rating services,
+                    default, delinquency, bad debts, nonperforming loans, loan losses,
+                    credit risk, foreclosure, creditors,
+                    corporate debt, corporate bonds, junk bonds, high yield investments,
+                    credit markets (wsj), debt financing, sovereign debt, external debt]
+  # Pass criteria (PROVISIONAL, to be agreed with the professor).
+  pass:
+    min_credit_topics: 3          # credit topics still in the model at the end (of 5)
+    max_credit_mismatch: 0.30     # top-10 words not in the source's top-50 (paper: Source-LDA 36%, by hand)
+    min_auc: 0.80                 # credit score vs ProQuest credit tags (earlier v1 0.71, v2/v3 0.81)
+    min_precision: 0.20           # of the selected articles, share with a credit tag
+    max_loglik_change: 0.01       # relative change of train log-likelihood over the last quarter
+
+sentiment:
+  model: yiyanghkust/finbert-tone
+  spacy_model: en_core_web_sm
+  batch_size: 32
+  max_length: 512
+  device: auto                    # auto | cpu | cuda
+
+aggregate:
+  freq: D                         # TBD: D (daily) | W | M
