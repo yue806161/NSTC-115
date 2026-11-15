@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 
 from csent.config import base_parser, load_config, setup_logging
-from csent.db import open_store
+from csent.storage import open_store
 
 log = logging.getLogger("csent.aggregate")
 
@@ -46,7 +46,10 @@ def main() -> int:
 
     store = open_store(cfg, args.write)
     try:
-        rows = store.read("sentiment_articles")
+        # Only articles the current topic model selects; scores left over
+        # from earlier selections are ignored.
+        selected = set(store.selected_ids())
+        rows = [r for r in store.read("sentiment_articles") if r["id"] in selected]
     finally:
         store.close()
     if not rows:

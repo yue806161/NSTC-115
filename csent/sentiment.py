@@ -13,7 +13,8 @@ import time
 from itertools import islice
 
 from csent.config import base_parser, load_config, setup_logging
-from csent.db import batched, open_source, open_store, selected_ids
+from csent.storage import open_source, open_store
+from csent.utils import batched
 
 log = logging.getLogger("csent.sentiment")
 
@@ -94,9 +95,9 @@ def main() -> int:
 
     source, store = open_source(cfg), open_store(cfg, args.write)
     try:
-        ids = selected_ids(store)
+        ids = store.selected_ids()
         if not ids:
-            log.error("no selected articles in topic_selection; run csent.topic.select first")
+            log.error("no selected articles in topic_selection; run python -m csent.topic.source_lda first")
             return 1
         if not args.overwrite:
             done = store.existing_ids("sentiment_articles")
