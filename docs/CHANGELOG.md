@@ -1,0 +1,69 @@
+# 修改紀錄
+
+依時間排序，記錄改了什麼、為什麼改。決策的完整理由見 [DECISIONS.md](DECISIONS.md)，數據見 [EXPERIMENTS.md](EXPERIMENTS.md)。
+
+## 2026-11-14　第一版（commit `b36d0ad`）
+
+- 建立 Figure 2 的流程：Content（清理）→ Topic → Sentiment（spaCy 斷句 ＋ FinBERT）→ 彙總。
+- 本地讀 news-to-db 的 SQLite（唯讀），實驗室讀 MongoDB（只讀，結果寫到 `credit_*`，要加 `--write`）。
+- Topic 階段先只有 placeholder，讓後面的階段能測。
+- 原因：先把資料流接通，主題模型等看完論文再做。
+
+## 2026-11-14～15　資料與清理
+
+| 修改 | 原因 |
+|---|---|
+| `clean --sample-rate`：用文章 id 的雜湊值固定抽樣 | 本地測試要用固定的同一批文章。v1_2k 用 0.0115，約 2,000 篇，和論文同規模 |
+| `filters.date_to` 設上限 | 部分下載檔混進 2026 年的文章 |
+| `filters.min_words`：跳過「無法使用。」 | ProQuest 沒有全文（D4） |
+| 移除完整的 LM 正負詞表 | D5 |
+| 清理改成一次 `nlp.pipe` 串流 | 原本每批重開 worker，很慢 |
+| `aggregate` 只算目前被挑中的文章 | 換了挑選方法後，舊的情緒分數不能混進來 |
+
+## 2026-11-14～15　Source-LDA
+
+| 修改 | 原因 |
+|---|---|
+| 照論文 Section III-C 實作完整 Source-LDA（numba） | 使用者要求照論文做（D6）；沒有現成的 Python 套件 |
+| 知識來源先用 30 個手選 Wikipedia 條目 | 論文的知識來源是 Wikipedia。之後在 D10 換掉 |
+| 信用主題比例 ≥ 門檻就挑中 | 接上 FinBERT 需要；不是論文內容 |
+| 新增 v2（`prior_weight`）、v3（標籤新聞當先驗） | 想改善信用主題被拉走的問題。之後棄用（D7） |
+| 加上 held-out perplexity、訓練 log-likelihood、`search_mu_sigma.py` | μ、σ 要照論文用 perplexity 找（D8）；同時檢查收斂 |
+| held-out 切分用加鹽的雜湊值 | 抽樣也用 crc32(id)，不加鹽的話抽中的文章會全落在同一邊 |
+| 改成官方程式的做法：刪除主題、λ 積分範圍、ε、K = 100 | 論文沒寫清楚的細節照官方程式（D9） |
+| 被刪掉的主題在 θ 裡比例為 0 | 被刪掉的主題已經不在模型裡 |
+| 知識來源改成 ProQuest 標籤 150 個 ＋ 信用 5 個（`fetch_knowledge_sources.py`） | 照論文的步驟（D10～D12） |
+| 訓練每 10 輪印出進度（速度、剩下的主題、預估剩餘時間） | 長時間訓練時要看得到在跑 |
+| 記錄每次刪除了哪個主題、第幾輪、當時幾個詞 | 分析信用主題為什麼被刪 |
+
+## 2026-11-15　快速測試與合格指標
+
+- 新增 `scripts/quick_test.py`：smoke（約 1 分鐘）、quick（約 3 分鐘）、full（約 2 小時）三種模式，跑完自動判定合格指標，結果記在 `quick_tests.csv`，不寫入資料庫。
+- 新增 `scripts/build_credit_labels.py`：用 ProQuest 的信用標籤當近似答案，算 AUC 和 precision。
+- 原因：完整訓練一次要 2 小時，要比較多種解決方案，需要能快速跑、有明確標準的方式（D13）。
+
+## 2026-11-15　重構：只保留 v1、SOLID 結構
+
+**刪除**
+
+| 刪掉的 | 原因 |
+|---|---|
+| `config.v2.yaml`、`config.v3.yaml` | v2、v3 棄用：不符合論文（D7） |
+| `scripts/build_prior_from_subjects.py` | 只給 v3 用 |
+| `scripts/fetch_prior_wikipedia.py` | 舊的 30 個手選主題，已被 `fetch_knowledge_sources.py` 取代；下載函式移到 `csent/topic/knowledge.py` |
+| `csent/topic/select.py`（placeholder 挑選） | Source-LDA 已經能挑文章，不再需要 |
+| `topic.method`、`topic.prior_weight`、`prior_folders`、`.tokens` 支援 | 只給 v2／v3 用 |
+
+**拆分**
+
+| 原本 | 拆成 |
+|---|---|
+| `csent/db.py` | `csent/storage/sources.py`（只讀）、`stores.py`（結果）、`subjects.py`（主題標籤） |
+| `csent/topic/source_lda.py`（510 行） | `source_lda/kernels.py`、`prior.py`、`pruning.py`、`model.py`、`__main__.py`，加上 `topic/knowledge.py`、`topic/selection.py` |
+| 腳本裡重複的切分、指標程式 | `csent/evaluation/splits.py`、`labels.py`、`metrics.py` |
+| 各處重複的雜湊抽樣 | `csent/utils.py`：`in_hash_sample` |
+
+- 刪除主題規則抽成 `PruningRule` 介面，設定檔用 `topic.pruning` 選擇（目前有 `authors_code`、`none`）。
+- `scripts/fetch_prior_subjects.py` 改名為 `fetch_knowledge_sources.py`。
+- 文件拆成 `docs/` 下的修改紀錄、決策紀錄、專案規劃、實驗紀錄、方法說明。
+- 驗證：14 個測試通過；重構後重跑 smoke，結果和重構前完全相同。
