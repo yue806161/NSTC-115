@@ -8,7 +8,7 @@
 |---|---|
 | Text：Media sources → Downloader → Database | news-to-db（已完成） |
 | Content：Stanford NER 移除實體 → 去標點／停用詞、小寫、詞形還原 → 移除 LM 情緒詞（D17） | `python -m csent.clean` |
-| Topic：Credit Risk Prior knowledge → Source-LDA → Generate topic → Select credit-risk related articles | `scripts/fetch_knowledge_sources.py`、`python -m csent.topic.corpus`、`python -m csent.topic.source_lda` |
+| Topic：Credit Risk Prior knowledge → Source-LDA → Generate topic → Select credit-risk related articles | `scripts/fetch_knowledge_sources.py`、`python -m csent.topic.corpus`，再用作者的 Source-LDA 程式（[native/](native/README.md)） |
 | Sentiment：Put the entity, countries, and sentiment words back to original articles → FinBERT | `python -m csent.sentiment`（用原始 full_text，不用清理版） |
 
 原始新聞由同一個 repo 的 [news-to-db](../news-to-db/README.md) 匯入。本專案**只讀**原始資料，結果寫到另外的地方：
@@ -21,10 +21,10 @@
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | 專案規劃：目標、各階段進度、目前的問題、下一步、待教授確認、程式結構 |
 | [docs/ISSUES.md](docs/ISSUES.md) | 問題清單：目前還沒解決的問題（issue 格式）、優先順序、卡在誰、給教授的問題 |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | 決策紀錄：每個決定的內容、原因、決定者（包括 v2／v3 為什麼棄用、合格指標怎麼訂） |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 決策紀錄：每個決定的內容、原因、決定者（包括 v2／v3 為什麼棄用、為什麼改用作者程式） |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 修改紀錄：依時間記錄改了什麼、為什麼 |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 實驗紀錄：每次試跑的設定與數據 |
-| [docs/METHOD.md](docs/METHOD.md) | 方法說明：Source-LDA 論文、官方程式、我們的實作怎麼對應 |
+| [docs/METHOD.md](docs/METHOD.md) | 方法說明：Source-LDA 論文、作者程式、我們怎麼用 |
 
 ## 環境
 
@@ -65,38 +65,29 @@ python -m spacy download en_core_web_sm
 python -m csent.clean --sample-rate 0.0115     # Content：Stanford NER 移除實體、清理、移除 LM 情緒詞 → clean_tokens（含被移除的詞與位置，供情緒階段還原）
 python scripts/fetch_knowledge_sources.py      # 信用主題的先驗（23 篇 Wikipedia 條目合成）→ resource/credit_prior/
 python -m csent.topic.corpus                   # BoW 語料 → <topic.out_dir>
-python -m csent.topic.source_lda               # 訓練 Source-LDA、挑出信用文章 → topic_selection、topics.csv
+# Topic：用作者的 Source-LDA 程式挑信用文章，寫進 topic_selection（見 native/README.md）
+python native/export_orig.py <資料夾>
+python native/cascade_native.py <資料夾> <結果資料夾> 1
+python native/eval_native.py <結果資料夾>
+python native/load_selection.py <結果資料夾> --round 1
 python -m csent.sentiment --save-sentences     # spaCy 斷句 + FinBERT → sentiment_articles（及 sentiment_sentences）
-python -m csent.aggregate                      # 彙總 → output/sentiment_D.csv（只算目前被挑中的文章）
+python -m csent.aggregate                      # 彙總 → <output.csv_dir>/sentiment_D.csv（只算目前被挑中的文章）
 ```
 
 - `clean` 找不到 LM 詞表時會停止。只在本地測試時可以加 `--skip-lm`。
 - `--sample-rate` 依文章 id 的雜湊值固定抽樣，每次都是同一批文章。不加就處理全部。
-- Source-LDA 的訓練 log 每 10 輪印一行進度（速度、剩下的主題數、預估剩餘時間），每 50 輪印 log-likelihood 用來看收斂。
-- `topics.csv` 列出每個主題最常出現的 20 個詞、用到它的文章數，以及它有沒有被刪掉。
+- Topic 階段的作者程式要先編譯（[source-lda/README.md](../source-lda/README.md)）。`export_orig.py`、`eval_native.py` 目前固定讀 `config.v1_2k.yaml`；`load_selection.py` 用 `--config` 指定。
 
 ## 實驗工具
 
 ```bash
 python scripts/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../news-to-db/data --newsdb ../news-to-db   # 一次就好
-python scripts/quick_test.py --config config.v1_2k.yaml --mode quick                            # 約 3 分鐘，自動判定合格指標
-python scripts/quick_test.py --config config.v1_2k.yaml --mode quick --set num_free_topics=20   # 試不同設定
-python scripts/search_mu_sigma.py --config config.v1_2k.yaml --mu 0.3 0.5 0.7 0.9 --sigma 0.1 0.3 0.5 1.0
-python scripts/cascade_test.py --config config.v1_2k.yaml --rounds 3 --set mu=1.0 --set sigma=0    # 多輪篩選：2 主題模型重複跑在上一輪挑中的文章上
+python native/cascade_native.py <資料夾> <結果資料夾> 3     # 多輪篩選：每輪挑中的文章再跑一次
+python native/eval_native.py <結果資料夾>                   # 每輪的 AUC、precision、recall 和主題用詞
 ```
 
-| 模式 | 文章 | 疊代 | 刪除起點 | λ 積分點 | 時間 | 用途 |
-|---|---|---|---|---|---|---|
-| smoke | 20% | 60 | 第 6 輪 | 5 | 約 1 分鐘 | 確認能從頭跑到尾 |
-| quick | 全部 | 200 | 第 20 輪 | 5 | 約 3 分鐘 | 比較不同設定 |
-| full | 全部 | 1,000 | 第 100 輪 | 25 | 約 2 小時 | 最後確認（設定檔原樣） |
-
-- 結果不寫入資料庫，每跑一次在 `<topic.out_dir>/quick_tests.csv` 加一列；μ、σ 搜尋寫在 `mu_sigma_search.csv`，中斷後重跑會跳過已完成的組合。
-- 合格指標（設定檔的 `evaluation.pass`，暫定）：信用主題留下 ≥ 1/1、偏離程度 ≤ 30%、AUC ≥ 0.80、precision ≥ 20%、收斂 ≤ 1%。怎麼訂的見 [docs/DECISIONS.md](docs/DECISIONS.md) D13。
-
-## 用作者原始程式跑 Source-LDA
-
-`native/` 放作者程式（repo 根目錄的 `source-lda/` submodule）不刪主題的修改版，以及多輪篩選、評估、把某一輪結果寫進 `topic_selection` 的腳本。目前第四階段用的就是它第 1 輪挑中的文章。流程見 [native/README.md](native/README.md)。
+- `build_credit_labels.py` 依 ProQuest 主題標籤（設定檔的 `evaluation.credit_subjects`）產生 `<topic.out_dir>/credit_labels.csv`，`eval_native.py` 用它算指標。
+- 2026-11-23 以前的實驗（E1～E10）是用自己寫的 Python 版 Source-LDA 跑的，那套程式已刪除，紀錄保留在 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)。
 
 ## 實驗室（Linux ＋ tmux）
 

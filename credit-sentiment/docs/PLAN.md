@@ -19,10 +19,10 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | Content | `python -m csent.clean` | 完成：已改成教授的四步驟（D17），v1_2k 已重跑 |
 | Topic：語料 | `python -m csent.topic.corpus` | 完成（已用 D17 的 token 重建） |
 | Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
-| Topic：Source-LDA | `python -m csent.topic.source_lda` | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7；換成教授的前處理後仍一樣，E9） |
-| Topic：挑選文章 | 同上 | 待 Source-LDA 解決後再調門檻 |
-| Sentiment | `python -m csent.sentiment` | 完成（用測試資料跑過） |
-| 彙總 | `python -m csent.aggregate` | 完成（頻率待確認） |
+| Topic：Source-LDA | 作者程式（`native/cascade_native.py`，D19） | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7；換成教授的前處理後仍一樣，E9） |
+| Topic：挑選文章 | `native/load_selection.py` | 暫用作者程式第 1 輪、門檻 0.5 的 928 篇（E11）；方法確定後再調 |
+| Sentiment | `python -m csent.sentiment` | 完成：已用第 1 輪挑中的 928 篇跑過（E11） |
+| 彙總 | `python -m csent.aggregate` | 完成：已輸出 `sentiment_D.csv`（頻率待確認） |
 | 實驗室部署 | `scripts/run_stage.sh` | 還沒做 |
 
 ## 目前卡住的問題
@@ -58,7 +58,6 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | 信用主題的先驗（23 篇 Wikipedia 條目） | `scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES` |
 | 主題數 | 2（教授已定） |
 | 挑選門檻（信用主題比例） | 0.5 |
-| 合格指標 | 見 DECISIONS D13 |
 | 彙總頻率 | 日（D） |
 | 排除的版面 | 無 |
 | μ、σ | 1、0（依信用標籤選，不是論文的選法，E10） |
@@ -72,38 +71,35 @@ csent/
   storage/                            資料存取（原始資料只讀）
     sources.py                          ArticleSource 介面：SQLiteSource、MongoSource
     stores.py                           ResultStore 介面：SQLiteStore、MongoStore
-    subjects.py                         ProQuest 主題標籤
+    subjects.py                         ProQuest 主題標籤（評估用）
   clean.py                            Content 階段（CLI）
   topic/
     corpus.py                           BoW 語料：建立（CLI）、載入（Corpus）
     knowledge.py                        知識來源：載入、Wikipedia 下載
-    selection.py                        由主題比例挑信用文章（不是論文內容）
-    source_lda/
-      kernels.py                          numba Gibbs 抽樣核心
-      prior.py                            已知主題先驗：g 校正、λ 積分
-      pruning.py                          刪除主題規則（PruningRule 介面，可替換）
-      model.py                            SourceLDAParams、SourceLDA（訓練）、FittedSourceLDA（結果）
-      __main__.py                         訓練＋輸出＋挑選（CLI）
   sentiment.py                        Sentiment 階段（CLI）
   aggregate.py                        彙總（CLI）
   evaluation/                         只給實驗用，不進正式流程
-    splits.py, labels.py, metrics.py    held-out 切分、信用標籤、指標與合格判定
+    splits.py, labels.py, metrics.py    held-out 切分、信用標籤、AUC
+native/                               Topic 階段：執行作者的 Source-LDA（../source-lda/），見 native/README.md
+  export_orig.py, cascade_native.py, eval_native.py, load_selection.py
 scripts/                              一次性或實驗用的指令
   fetch_knowledge_sources.py          信用主題的先驗（Wikipedia）
-  build_credit_labels.py, quick_test.py, search_mu_sigma.py, cascade_test.py
+  build_credit_labels.py              ProQuest 信用標籤（評估用）
   run_stage.sh                        實驗室用 tmux 跑某個階段
-native/                               作者原始程式（不刪主題的修改版）和多輪篩選腳本，見 native/README.md
+../source-lda/                        作者原始程式的修改版（C++，AGPL-3.0），見 source-lda/README.md
 ```
+
+Topic 模型本身在作者的 C++ 程式裡跑（D19）。2026-11-23 以前用的是自己寫的 Python 版 Source-LDA（numba），E1～E10 都是用它跑的，已刪除。
 
 **SOLID 的對應**：
 
 | 原則 | 做法 |
 |---|---|
-| 單一職責 | 每個模組只做一件事：抽樣核心、先驗、刪除規則、訓練流程、挑選文章、資料存取各自分開 |
-| 開放封閉 | 刪除規則是 `PruningRule` 介面，新增規則只要加一個類別，不用改抽樣程式 |
+| 單一職責 | 每個模組只做一件事：清理、語料、知識來源、情緒、彙總、資料存取各自分開 |
+| 開放封閉 | 新的資料來源或輸出只要實作 `ArticleSource`／`ResultStore`，各階段不用改 |
 | 里氏替換 | SQLite 和 MongoDB 的讀寫類別有相同介面，任一個都能用在所有階段 |
 | 介面隔離 | `ArticleSource`（讀）和 `ResultStore`（寫）分開，只讀的階段不會碰到寫入 |
-| 依賴反轉 | `SourceLDA` 接收刪除規則和知識來源物件，不自己決定用哪一種；斷詞方式也從外面傳給 `load_sources` |
+| 依賴反轉 | 各階段透過 `open_source`／`open_store` 拿到讀寫物件，不自己決定用哪一種；斷詞方式也從外面傳給 `load_sources` |
 
 ## 部署（實驗室）
 
