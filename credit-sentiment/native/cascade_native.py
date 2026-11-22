@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-EXE = HERE / "src_noprune" / ("src_lda_noprune.exe" if os.name == "nt" else "src_lda_noprune")
+EXE = HERE.parents[1] / "source-lda" / "src" / ("src_lda_noprune.exe" if os.name == "nt" else "src_lda_noprune")
 # Windows: the MinGW runtime DLLs must be on PATH, otherwise the exe fails
 # with bad_alloc when saving. Override with $MINGW_BIN.
 MINGW = os.environ.get("MINGW_BIN", r"D:\Program\msys64\mingw64\bin" if os.name == "nt" else "")
