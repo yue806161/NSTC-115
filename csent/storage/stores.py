@@ -22,14 +22,14 @@ log = logging.getLogger(__name__)
 
 # table -> columns besides `id`. List values are stored as JSON in SQLite.
 TABLES = {
-    "clean_tokens": ["source", "publication_date", "n_tokens", "tokens"],
+    "clean_tokens": ["source", "publication_date", "n_tokens", "tokens", "entities", "sentiment_words"],
     "topic_selection": ["source", "publication_date", "method", "score", "selected"],
     "sentiment_articles": [
         "source", "publication_date", "n_sentences", "n_positive", "n_negative", "n_neutral", "score",
     ],
     "sentiment_sentences": ["article_id", "idx", "sentence", "label", "p_positive", "p_negative", "p_neutral"],
 }
-JSON_COLUMNS = {"tokens"}
+JSON_COLUMNS = {"tokens", "entities", "sentiment_words"}
 
 
 class ResultStore(Protocol):
@@ -47,6 +47,11 @@ class SQLiteStore:
         self.conn = sqlite3.connect(path)
         for table, cols in TABLES.items():
             self.conn.execute(f"CREATE TABLE IF NOT EXISTS {table} (id TEXT PRIMARY KEY, {', '.join(cols)})")
+            # Add columns introduced after the table was created.
+            have = {r[1] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            for col in cols:
+                if col not in have:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
         self.conn.commit()
 
     def existing_ids(self, table: str) -> set[str]:

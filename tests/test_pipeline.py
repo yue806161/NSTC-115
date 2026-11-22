@@ -27,26 +27,29 @@ def test_article_score():
 
 
 def test_cleaner_drops_entities_countries_stopwords_and_lm_words():
-    pytest.importorskip("spacy")
+    pytest.importorskip("stanza")
     from csent.clean import Cleaner
 
     cfg = {
         "clean": {
-            "spacy_model": "en_core_web_sm",
+            "device": "cpu",
             "batch_size": 4,
-            "n_process": 1,
             "max_chars": 100000,
             "drop_entity_labels": ["ORG", "PERSON", "GPE", "NORP", "LOC"],
             "min_token_len": 2,
         }
     }
-    cleaner = Cleaner(cfg, lm_words={"default", "strong"})
-    (tokens,) = cleaner.run(
-        ["Goldman Sachs warned that bond defaults in Argentina were rising despite strong loan demand."]
-    )
-    assert "bond" in tokens and "loan" in tokens
-    for dropped in ("goldman", "sachs", "argentina", "that", "the", "default", "strong"):
-        assert dropped not in tokens
+    cleaner = Cleaner(cfg, lm_words={"default": "negative", "strong": "positive"})
+    text = "Goldman Sachs warned that bond defaults in Argentina were rising despite strong loan demand."
+    (c,) = cleaner.analyze_texts([text])
+    assert "bond" in c.tokens and "loan" in c.tokens and "warn" in c.tokens  # lemmatized
+    for dropped in ("goldman", "sachs", "argentina", "that", "the", "default", "strong", "."):
+        assert dropped not in c.tokens
+    # What was removed is kept with offsets into the original text (step 4).
+    assert {text[e["start"] : e["end"]] for e in c.entities} >= {"Goldman Sachs", "Argentina"}
+    assert {(w["word"], w["polarity"]) for w in c.sentiment_words} == {
+        ("defaults", "negative"), ("strong", "positive")
+    }
 
 
 def test_hash_sample_is_deterministic_and_salted():
@@ -67,3 +70,4 @@ def test_auc():
 
     assert auc(np.array([0.9, 0.8, 0.1, 0.2]), np.array([1, 1, 0, 0])) == 1.0
     assert auc(np.array([0.1, 0.2, 0.9, 0.8]), np.array([1, 1, 0, 0])) == 0.0
+

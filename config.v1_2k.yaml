@@ -31,10 +31,14 @@ filters:
   date_to: 2003-12-31
 
 clean:
-  spacy_model: en_core_web_sm
-  batch_size: 32
-  n_process: 6
+  # Professor's preprocessing (DECISIONS D17): Stanford NER via Stanza, the
+  # Stanford NLP group's Python package (no Java needed); also lemmatizes.
+  ner_model: null                 # null = Stanza's default English NER (OntoNotes)
+  device: auto                    # auto (CUDA if available) | cpu
+  batch_size: 32                  # articles per Stanza call
   max_chars: 2000000
+  # People (PERSON), companies (ORG), countries/cities (GPE), nationalities
+  # (NORP), other places (LOC); country names are also matched by list.
   drop_entity_labels: [ORG, PERSON, GPE, NORP, LOC]
   lm_dictionary: resource/Loughran-McDonald_MasterDictionary.csv
   min_token_len: 2

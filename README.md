@@ -7,7 +7,7 @@
 | 流程圖方塊 | 對應指令 |
 |---|---|
 | Text：Media sources → Downloader → Database | news-to-db（已完成） |
-| Content：Item Extraction → Lemmatization → Remove stop-words, entities, countries, sentiment words | `python -m csent.clean` |
+| Content：Stanford NER 移除實體 → 去標點／停用詞、小寫、詞形還原 → 移除 LM 情緒詞（D17） | `python -m csent.clean` |
 | Topic：Credit Risk Prior knowledge → Source-LDA → Generate topic → Select credit-risk related articles | `scripts/fetch_knowledge_sources.py`、`python -m csent.topic.corpus`、`python -m csent.topic.source_lda` |
 | Sentiment：Put the entity, countries, and sentiment words back to original articles → FinBERT | `python -m csent.sentiment`（用原始 full_text，不用清理版） |
 
@@ -62,7 +62,7 @@ python -m spacy download en_core_web_sm
 | `--write` | 輸出到 MongoDB 時必須加，否則為 dry run |
 
 ```bash
-python -m csent.clean --sample-rate 0.0115     # Content：詞形還原、移除停用詞/實體/國名/LM 情緒詞 → clean_tokens
+python -m csent.clean --sample-rate 0.0115     # Content：Stanford NER 移除實體、清理、移除 LM 情緒詞 → clean_tokens（含被移除的詞與位置，供情緒階段還原）
 python scripts/fetch_knowledge_sources.py      # 信用主題的先驗（23 篇 Wikipedia 條目合成）→ resource/credit_prior/
 python -m csent.topic.corpus                   # BoW 語料 → <topic.out_dir>
 python -m csent.topic.source_lda               # 訓練 Source-LDA、挑出信用文章 → topic_selection、topics.csv
