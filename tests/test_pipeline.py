@@ -52,6 +52,25 @@ def test_cleaner_drops_entities_countries_stopwords_and_lm_words():
     }
 
 
+def test_restore_puts_removed_words_back_on_their_sentences():
+    from csent.sentiment import restore
+
+    text = "Enron defaulted. Ford gained."
+    spans = [("Enron defaulted.", 0, 16), ("Ford gained.", 17, 29)]
+    clean = {
+        "entities": [{"text": "Enron", "label": "ORG", "start": 0, "end": 5},
+                     {"text": "Ford", "label": "ORG", "start": 17, "end": 21}],
+        "sentiment_words": [{"word": "defaulted", "polarity": "negative", "start": 6, "end": 15},
+                            {"word": "gained", "polarity": "positive", "start": 22, "end": 28}],
+    }
+    a, b = restore(spans, clean)
+    assert a["entities"] == [{"text": "Enron", "label": "ORG"}]
+    assert a["sentiment_words"] == [{"word": "defaulted", "polarity": "negative"}]
+    assert b["entities"] == [{"text": "Ford", "label": "ORG"}]
+    assert text[17:29] == "Ford gained."
+    assert restore(spans, None)[0] == {"entities": None, "sentiment_words": None}
+
+
 def test_hash_sample_is_deterministic_and_salted():
     from csent.utils import in_hash_sample
 

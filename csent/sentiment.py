@@ -4,6 +4,13 @@ with FinBERT (yiyanghkust/finbert-tone, truncated at 512 tokens), and score
 
     article score = (positive sentences - negative sentences) / all sentences
 
+Text restoration (step 4 of the professor's preprocessing): FinBERT reads the
+original sentences, so the named entities and LM sentiment words that the
+clean stage removed for the topic model are back in place. The clean stage
+stored them with character offsets; each sentence row gets the ones inside it
+(`entities`, `sentiment_words`), which tells whom a sentence's sentiment is
+about.
+
     python -m csent.sentiment --limit 20 --save-sentences
 """
 from __future__ import annotations
@@ -40,11 +47,34 @@ class SentenceSplitter:
         self.nlp = spacy.load(model, disable=["ner", "lemmatizer"])
         self.nlp.max_length = max_chars
 
-    def split(self, texts: list[str]) -> list[list[str]]:
+    def split(self, texts: list[str]) -> list[list[tuple[str, int, int]]]:
+        """(sentence, start, end) per sentence, offsets into the original text."""
         out = []
         for doc in self.nlp.pipe(texts, batch_size=16):
-            out.append([s.text.strip() for s in doc.sents if any(ch.isalnum() for ch in s.text)])
+            sents = []
+            for s in doc.sents:
+                text = s.text.strip()
+                if any(ch.isalnum() for ch in text):
+                    start = s.start_char + (len(s.text) - len(s.text.lstrip()))
+                    sents.append((text, start, start + len(text)))
+            out.append(sents)
         return out
+
+
+def restore(spans: list[tuple[str, int, int]], clean_row: dict | None) -> list[dict]:
+    """Per sentence, the removed entities and sentiment words that lie inside it."""
+    if clean_row is None or clean_row.get("entities") is None:
+        return [{"entities": None, "sentiment_words": None} for _ in spans]
+    ents, words = clean_row["entities"] or [], clean_row.get("sentiment_words") or []
+    out = []
+    for _, start, end in spans:
+        out.append({
+            "entities": [{"text": e["text"], "label": e["label"]} for e in ents
+                         if e["start"] < end and e["end"] > start],
+            "sentiment_words": [{"word": w["word"], "polarity": w["polarity"]} for w in words
+                                if w["start"] < end and w["end"] > start],
+        })
+    return out
 
 
 class FinBert:
@@ -111,12 +141,14 @@ def main() -> int:
         total, started = 0, time.time()
         for id_batch in batched(ids, 50):
             articles = [a for a in source.get_by_ids(id_batch) if args.source in ("all", a["source"])]
-            sentence_lists = splitter.split([a["full_text"] or "" for a in articles])
+            clean_rows = {r["id"]: r for r in store.get_by_ids("clean_tokens", [a["id"] for a in articles])}
+            span_lists = splitter.split([a["full_text"] or "" for a in articles])
+            sentence_lists = [[t for t, _, _ in spans] for spans in span_lists]
             flat = [sent for sents in sentence_lists for sent in sents]
             preds = finbert.predict(flat)
 
             art_rows, sent_rows, pos = [], [], 0
-            for art, sents in zip(articles, sentence_lists):
+            for art, sents, spans in zip(articles, sentence_lists, span_lists):
                 art_preds = preds[pos : pos + len(sents)]
                 pos += len(sents)
                 art_rows.append(
@@ -128,9 +160,12 @@ def main() -> int:
                     }
                 )
                 if args.save_sentences:
+                    clean = clean_rows.get(art["id"])
+                    if clean is None or clean.get("entities") is None:
+                        log.warning("%s: no clean-stage entities (re-run csent.clean); not restored", art["id"])
                     sent_rows += [
-                        {"id": f"{art['id']}:{i}", "article_id": art["id"], "idx": i, "sentence": sent, **p}
-                        for i, (sent, p) in enumerate(zip(sents, art_preds))
+                        {"id": f"{art['id']}:{i}", "article_id": art["id"], "idx": i, "sentence": sent, **p, **r}
+                        for i, (sent, p, r) in enumerate(zip(sents, art_preds, restore(spans, clean)))
                     ]
             store.upsert("sentiment_articles", art_rows)
             if args.save_sentences:

@@ -27,7 +27,10 @@ TABLES = {
     "sentiment_articles": [
         "source", "publication_date", "n_sentences", "n_positive", "n_negative", "n_neutral", "score",
     ],
-    "sentiment_sentences": ["article_id", "idx", "sentence", "label", "p_positive", "p_negative", "p_neutral"],
+    "sentiment_sentences": [
+        "article_id", "idx", "sentence", "label", "p_positive", "p_negative", "p_neutral",
+        "entities", "sentiment_words",
+    ],
 }
 JSON_COLUMNS = {"tokens", "entities", "sentiment_words"}
 
@@ -37,6 +40,7 @@ class ResultStore(Protocol):
     def upsert(self, table: str, rows: list[dict]) -> int: ...
     def delete_where(self, table: str, column: str, values: list[str]) -> None: ...
     def read(self, table: str) -> list[dict]: ...
+    def get_by_ids(self, table: str, ids: list[str]) -> list[dict]: ...
     def selected_ids(self) -> list[str]: ...
     def close(self) -> None: ...
 
@@ -72,8 +76,8 @@ class SQLiteStore:
             self.conn.execute(f"DELETE FROM {table} WHERE {column} IN ({','.join('?' * len(chunk))})", chunk)
         self.conn.commit()
 
-    def read(self, table: str, where: str | None = None) -> list[dict]:
-        cur = self.conn.execute(f"SELECT * FROM {table}" + (f" WHERE {where}" if where else ""))
+    def read(self, table: str, where: str | None = None, params: list | None = None) -> list[dict]:
+        cur = self.conn.execute(f"SELECT * FROM {table}" + (f" WHERE {where}" if where else ""), params or [])
         names = [d[0] for d in cur.description]
         out = []
         for row in cur:
@@ -83,6 +87,13 @@ class SQLiteStore:
             if rec.get("publication_date"):
                 rec["publication_date"] = to_date(rec["publication_date"])
             out.append(rec)
+        return out
+
+    def get_by_ids(self, table: str, ids: list[str]) -> list[dict]:
+        out = []
+        for start in range(0, len(ids), 500):
+            chunk = list(ids[start : start + 500])
+            out += self.read(table, f"id IN ({','.join('?' * len(chunk))})", chunk)
         return out
 
     def selected_ids(self) -> list[str]:
@@ -149,6 +160,9 @@ class MongoStore:
             d["publication_date"] = to_date(d.get("publication_date"))
             out.append(d)
         return out
+
+    def get_by_ids(self, table: str, ids: list[str]) -> list[dict]:
+        return self.read(table, {"_id": {"$in": list(ids)}})
 
     def selected_ids(self) -> list[str]:
         return sorted(r["id"] for r in self.read("topic_selection", {"selected": 1}))
