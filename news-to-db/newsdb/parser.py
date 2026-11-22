@@ -148,8 +148,3 @@ def parse_file(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         content = f.read()
     return [parse_record(r) for r in _split_records(content)]
-
-
-def parse_text(content: str) -> list[dict]:
-    """Parse ProQuest export content (already read into memory) into records."""
-    return [parse_record(r) for r in _split_records(content)]
