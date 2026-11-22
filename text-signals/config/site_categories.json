@@ -1,0 +1,87 @@
+{
+  "_readme": "Unified content-category taxonomy for crawler discovery/labeling, plus a media-type tag per site (journal/daily/newswire/broadcast). category_paths maps a canonical category to that site's own section path, used to target discover() at a specific section instead of scraping the whole homepage/RSS. Not every site has a clean section for every category -- an omitted category means we found no reliable equivalent on that site, not that we forgot it. 'verified' false means the mapping is not live-checked against the site (fetch and browser access were both blocked) and rests on prior observed article URLs plus public knowledge of the site's structure.",
+  "categories": {
+    "macro_policy": "總體經濟與政策",
+    "markets": "市場與投資",
+    "banking_credit": "銀行與信用",
+    "corporate": "企業與產業",
+    "technology": "科技",
+    "other": "其他"
+  },
+  "site_types": {
+    "journal": "期刊/雜誌（週刊）",
+    "daily": "日報",
+    "newswire": "新聞社／即時資訊服務",
+    "broadcast": "電視／廣播網站"
+  },
+  "sites": {
+    "wsj.com": {
+      "site_type": "daily",
+      "verified": false,
+      "category_paths": {},
+      "note": "Same failure as ft.com: /markets/ returned the identical 3-article set across repeated runs, and none of the 3 were actually about markets (a senator profile, an Iran story, a business feature) -- a generic/unauthenticated trending list, not section content. Untested for the other sections since wsj.com blocks both our fetch and the browser tool for direct verification, but no reason to expect them to behave differently. Left unmapped rather than mislabeling unrelated articles under 5 categories."
+    },
+    "reuters.com": {
+      "site_type": "newswire",
+      "verified": true,
+      "category_paths": {
+        "macro_policy": "/markets/econ-world/",
+        "markets": "/markets/"
+      },
+      "note": "macro_policy and markets verified genuinely category-specific (different, on-topic, dated articles each) after fixing discover.py to send reuters.com's own referer -- it 401s a bare request otherwise (see git log). Dropped banking_credit/corporate/technology: /business/finance/, /business/, /technology/ each only surface 3 navigation-chrome links (elections page, subscribe link, copyright page), no real articles -- too thin to be useful, not wrong content."
+    },
+    "ft.com": {
+      "site_type": "daily",
+      "verified": false,
+      "category_paths": {},
+      "note": "Section paths (/global-economy, /markets, /financials, /companies, /technology) exist and load fine, but category-targeted discovery returns the exact same ~10 trending articles regardless of which section is requested -- confirmed by diffing the discovered URL lists across all 5 categories, byte-for-byte identical. ft.com appears to serve a generic/anonymous trending list on section fronts rather than section-specific content when not authenticated, consistent with its ~50% article-level paywall rate. Left unmapped rather than silently mislabeling the same generic articles under 5 different categories."
+    },
+    "barrons.com": {
+      "site_type": "journal",
+      "verified": true,
+      "category_paths": {
+        "macro_policy": "/topics/economy-and-policy",
+        "markets": "/topics/markets",
+        "technology": "/topics/technology"
+      }
+    },
+    "cnbc.com": {
+      "site_type": "broadcast",
+      "verified": true,
+      "category_paths": {
+        "macro_policy": "/economy/",
+        "banking_credit": "/finance/"
+      },
+      "note": "macro_policy and banking_credit verified genuinely category-specific (different, on-topic, dated articles each). Dropped 'markets': /us-markets/ is dominated by data-table widgets rather than headline links, so our scraper only ever finds one real article link there (a stale 2023 evergreen page) -- not wrong content like ft.com/wsj.com/investors.com, just too thin to be useful."
+    },
+    "investors.com": {
+      "site_type": "daily",
+      "verified": false,
+      "category_paths": {},
+      "note": "Same failure as ft.com/wsj.com: all 4 category paths returned the identical 5-item list regardless of category, and none of the 5 were even individual articles -- they were investors.com's own generic sub-navigation/index pages (Stock Market Data, Stock Lists, The Big Picture, ...) that appear on every page's sidebar. Emptied category_paths rather than mislabeling navigation chrome as category-specific articles."
+    },
+    "investorschronicle.co.uk": {
+      "site_type": "journal",
+      "verified": true,
+      "category_paths": {
+        "markets": "/stocks-and-shares/",
+        "banking_credit": "/bonds/",
+        "corporate": "/results-and-trading-updates/"
+      }
+    },
+    "americanbanker.com": {
+      "site_type": "daily",
+      "verified": true,
+      "category_paths": {
+        "macro_policy": "/tag/politics-and-policy",
+        "banking_credit": "/tag/credit",
+        "technology": "/tag/bank-technology"
+      }
+    },
+    "mnimarkets.com": {
+      "site_type": "newswire",
+      "verified": false,
+      "category_paths": {}
+    }
+  }
+}
