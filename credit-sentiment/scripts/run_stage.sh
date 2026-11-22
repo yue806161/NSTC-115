@@ -8,7 +8,7 @@
 # ENV_NAME defaults to NSTC-115-text-project.
 set -euo pipefail
 
-stage="${1:?usage: run_stage.sh <clean|topic.corpus|topic.source_lda|sentiment|aggregate> [args...]}"
+stage="${1:?usage: run_stage.sh <clean|topic.corpus|sentiment|aggregate> [args...]}"
 shift
 cd "$(dirname "$0")/.."
 mkdir -p logs

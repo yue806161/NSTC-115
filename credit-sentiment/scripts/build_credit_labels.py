@@ -1,5 +1,5 @@
 """Label every article of the topic corpus as credit-related or not, from
-ProQuest's subject tags (evaluation.credit_subjects), for quick_test.py.
+ProQuest's subject tags (evaluation.credit_subjects), for native/eval_native.py.
 Writes <topic.out_dir>/credit_labels.csv: id, credit (0/1), credit_tags.
 
     python scripts/build_credit_labels.py --config config.v1_2k.yaml \
