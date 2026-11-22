@@ -85,4 +85,6 @@ def fetch_wikipedia(title: str) -> str:
     page = next(iter(pages.values()))
     if "extract" not in page:
         raise LookupError(f"no Wikipedia article for {title!r}")
+    if page["extract"].splitlines()[0].rstrip().endswith("may refer to:"):
+        raise LookupError(f"{title!r} is a disambiguation page; pick a specific article")
     return page["extract"]

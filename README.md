@@ -62,7 +62,7 @@ python -m spacy download en_core_web_sm
 
 ```bash
 python -m csent.clean --sample-rate 0.0115     # Content：詞形還原、移除停用詞/實體/國名/LM 情緒詞 → clean_tokens
-python scripts/fetch_knowledge_sources.py      # 知識來源：150 個 ProQuest 標籤主題 + 5 個信用主題 → resource/prior_subjects/
+python scripts/fetch_knowledge_sources.py      # 信用主題的先驗（23 篇 Wikipedia 條目合成）→ resource/credit_prior/
 python -m csent.topic.corpus                   # BoW 語料 → <topic.out_dir>
 python -m csent.topic.source_lda               # 訓練 Source-LDA、挑出信用文章 → topic_selection、topics.csv
 python -m csent.sentiment --save-sentences     # spaCy 斷句 + FinBERT → sentiment_articles（及 sentiment_sentences）
@@ -90,7 +90,7 @@ python scripts/search_mu_sigma.py --config config.v1_2k.yaml --mu 0.3 0.5 0.7 0.
 | full | 全部 | 1,000 | 第 100 輪 | 25 | 約 2 小時 | 最後確認（設定檔原樣） |
 
 - 結果不寫入資料庫，每跑一次在 `<topic.out_dir>/quick_tests.csv` 加一列；μ、σ 搜尋寫在 `mu_sigma_search.csv`，中斷後重跑會跳過已完成的組合。
-- 合格指標（設定檔的 `evaluation.pass`，暫定）：信用主題留下 ≥ 3/5、偏離程度 ≤ 30%、AUC ≥ 0.80、precision ≥ 20%、收斂 ≤ 1%。怎麼訂的見 [docs/DECISIONS.md](docs/DECISIONS.md) D13。
+- 合格指標（設定檔的 `evaluation.pass`，暫定）：信用主題留下 ≥ 1/1、偏離程度 ≤ 30%、AUC ≥ 0.80、precision ≥ 20%、收斂 ≤ 1%。怎麼訂的見 [docs/DECISIONS.md](docs/DECISIONS.md) D13。
 
 ## 實驗室（Linux ＋ tmux）
 

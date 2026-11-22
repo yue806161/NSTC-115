@@ -1,81 +1,71 @@
-"""Download Source-LDA knowledge sources the way the paper builds them for
-Reuters: take the corpus's own category list, and for every category fetch
-the matching Wikipedia article (Section IV-C).
+"""Download the Source-LDA knowledge source (Wikipedia, as in the paper).
 
-Our corpus has no category list like Reuters-21578; the closest thing is
-ProQuest's subject tags. scripts/subject_topics.csv lists the 150 most
-frequent tags of the v1_2k training corpus (after dropping document-type
-tags such as "company news" and merging duplicates), each mapped to one
-Wikipedia article (columns: title, docs = summed tag counts, tags).
+Professor's design (2026-11-16): two topics in total, one known credit-risk
+topic and one free topic for everything else. The credit topic's source is
+the related Wikipedia articles below joined into one text:
 
-Credit tags are rare in a random sample (e.g. "bankruptcy" ranks 151st), so
-the credit topics are added separately (CREDIT below). Each credit topic is
-several related articles joined into one file, so its source is not too
-short.
+    <topic.prior_dir>/credit/credit_risk.txt
 
-    resource/prior_subjects/credit/<topic>.txt
-    resource/prior_subjects/other/<title>.txt
+Every .txt in the folder is loaded as a known topic; files no longer
+expected are reported (not deleted).
 
-PROVISIONAL: the knowledge sources still need the professor's approval.
-
-    python scripts/fetch_knowledge_sources.py
+    python scripts/fetch_knowledge_sources.py --config config.v1_2k.yaml
 """
 from __future__ import annotations
 
-import csv
-import re
+import argparse
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from csent.config import load_config  # noqa: E402
 from csent.topic.knowledge import fetch_wikipedia  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "resource" / "prior_subjects"
-TOPICS = Path(__file__).resolve().parent / "subject_topics.csv"
-
-CREDIT = {
-    "bankruptcy": ["Bankruptcy", "Chapter 11, Title 11, United States Code", "Insolvency", "Receivership",
-                   "Liquidation", "Administration (law)"],
-    "debt_restructuring": ["Debt restructuring", "Debt relief", "Distressed securities", "Debt-for-equity swap"],
-    "credit_rating": ["Credit rating", "Credit rating agency", "Bond credit rating"],
-    "default_credit_risk": ["Default (finance)", "Credit risk", "Non-performing loan", "Bad debt", "Foreclosure"],
-    "credit_markets": ["High-yield debt", "Corporate bond", "Credit spread (bond)", "Credit default swap",
-                       "Sovereign default"],
-}
-
-
-def file_name(title: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_") + ".txt"
+# One credit-risk topic; the articles cover bankruptcy, debt restructuring,
+# credit ratings, default / credit risk and credit markets.
+CREDIT_TITLES = [
+    "Credit risk", "Default (finance)", "Bankruptcy", "Chapter 11, Title 11, United States Code", "Insolvency",
+    "Receivership", "Liquidation", "Administration (law)", "Debt restructuring", "Debt relief",
+    "Distressed securities", "Debt-for-equity swap", "Credit rating", "Credit rating agency", "Bond credit rating",
+    "Non-performing loan", "Bad debt", "Foreclosure", "High-yield debt", "Corporate bond", "Credit spread (bond)",
+    "Credit default swap", "Sovereign default",
+]
 
 
 def save(path: Path, titles: list[str]) -> None:
     if path.exists():
-        print(f"{path.relative_to(OUT)}: already downloaded")
+        print(f"{path.parent.name}/{path.name}: already downloaded")
         return
     parts = []
     for title in titles:
         try:
             parts.append(fetch_wikipedia(title))
         except LookupError as e:
-            print(f"MISSING {e}; fix the title in {TOPICS.name} or CREDIT")
+            print(f"MISSING {e}; fix the title in CREDIT_TITLES")
             return
         time.sleep(1)  # be polite to the API
     text = "\n\n".join(parts)
     path.write_text(text, encoding="utf-8")
-    print(f"{path.relative_to(OUT)}: {len(text.split())} words ({'; '.join(titles)})")
+    print(f"{path.parent.name}/{path.name}: {len(text.split())} words ({'; '.join(titles)})")
 
 
 def main() -> int:
-    for folder in ("credit", "other"):
-        (OUT / folder).mkdir(parents=True, exist_ok=True)
-    for name, titles in CREDIT.items():
-        save(OUT / "credit" / f"{name}.txt", titles)
-    with open(TOPICS, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            save(OUT / "other" / file_name(row["title"]), [row["title"]])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", default=None, help="Writes to this config's topic.prior_dir")
+    args = parser.parse_args()
+    cfg = load_config(args.config)
+    out = cfg.path(cfg["topic"]["prior_dir"])
+    (out / "credit").mkdir(parents=True, exist_ok=True)
+    wanted = {out / "credit" / "credit_risk.txt"}
+    save(out / "credit" / "credit_risk.txt", CREDIT_TITLES)
+    extra = sorted(set(out.glob("*/*.txt")) - wanted)
+    if extra:
+        # Every .txt in the folder becomes a known topic, so stale ones matter.
+        print(f"WARNING: {len(extra)} files are not in the list and would still be loaded; remove them:")
+        for p in extra:
+            print("  ", p)
     return 0
 
 
