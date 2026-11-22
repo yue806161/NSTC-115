@@ -28,8 +28,8 @@
 ## 下載
 
 ```bash
-git clone https://github.com/yue806161/NSTC-115-pipeline.git
-cd NSTC-115-pipeline
+git clone https://github.com/yue806161/NSTC-115.git
+cd NSTC-115
 git submodule update --init      # 要用作者原始程式時才需要（約 560 MB，含作者的實驗資料）
 ```
 

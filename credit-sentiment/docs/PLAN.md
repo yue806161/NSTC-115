@@ -108,8 +108,8 @@ native/                               作者原始程式（不刪主題的修改
 ## 部署（實驗室）
 
 ```bash
-git clone https://github.com/yue806161/NSTC-115-pipeline.git
-cd NSTC-115-pipeline/credit-sentiment
+git clone https://github.com/yue806161/NSTC-115.git
+cd NSTC-115/credit-sentiment
 # config.yaml：source.backend 和 output.backend 改成 mongo
 export MONGODB_URI=mongodb://...
 scripts/run_stage.sh clean --limit 1000 --write

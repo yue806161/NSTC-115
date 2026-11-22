@@ -101,8 +101,8 @@ python scripts/cascade_test.py --config config.v1_2k.yaml --rounds 3 --set mu=1.
 ## 實驗室（Linux ＋ tmux）
 
 ```bash
-git clone https://github.com/yue806161/NSTC-115-pipeline.git    # 整合 repo，credit-sentiment 在裡面
-cd NSTC-115-pipeline/credit-sentiment
+git clone https://github.com/yue806161/NSTC-115.git    # 整合 repo，credit-sentiment 在裡面
+cd NSTC-115/credit-sentiment
 # config.yaml：source.backend、output.backend 改成 mongo
 export MONGODB_URI=mongodb://...
 scripts/run_stage.sh clean --limit 1000 --write   # 背景 tmux，log 存在 logs/
