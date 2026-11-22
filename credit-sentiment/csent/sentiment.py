@@ -127,7 +127,7 @@ def main() -> int:
     try:
         ids = store.selected_ids()
         if not ids:
-            log.error("no selected articles in topic_selection; run python -m csent.topic.source_lda first")
+            log.error("no selected articles in topic_selection; run native/load_selection.py first (see native/README.md)")
             return 1
         if not args.overwrite:
             done = store.existing_ids("sentiment_articles")

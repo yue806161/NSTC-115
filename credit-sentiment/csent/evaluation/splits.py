@@ -13,8 +13,3 @@ def heldout_split(corpus: Corpus, rate: float = 0.1) -> tuple[Corpus, Corpus]:
     test = np.array([in_hash_sample(i, rate, salt="heldout:") for i in corpus.ids])
     return corpus.subset(~test), corpus.subset(test)
 
-
-def document_sample(corpus: Corpus, rate: float) -> Corpus:
-    if rate >= 1:
-        return corpus
-    return corpus.subset(np.array([in_hash_sample(i, rate, salt="quick:") for i in corpus.ids]))
