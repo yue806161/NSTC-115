@@ -81,6 +81,7 @@ python scripts/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../ne
 python scripts/quick_test.py --config config.v1_2k.yaml --mode quick                            # 約 3 分鐘，自動判定合格指標
 python scripts/quick_test.py --config config.v1_2k.yaml --mode quick --set num_free_topics=20   # 試不同設定
 python scripts/search_mu_sigma.py --config config.v1_2k.yaml --mu 0.3 0.5 0.7 0.9 --sigma 0.1 0.3 0.5 1.0
+python scripts/cascade_test.py --config config.v1_2k.yaml --rounds 3 --set mu=1.0 --set sigma=0    # 多輪篩選：2 主題模型重複跑在上一輪挑中的文章上
 ```
 
 | 模式 | 文章 | 疊代 | 刪除起點 | λ 積分點 | 時間 | 用途 |
