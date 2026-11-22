@@ -11,7 +11,7 @@
 | [credit-sentiment/](credit-sentiment/README.md) | 清理 → Source-LDA 挑信用文章 → FinBERT 情緒 → 彙總 | yue806161/credit-sentiment |
 | `source-lda/` | Source-LDA 論文作者的原始程式（git submodule，**不修改、不 push**） | ucla-scai/Source-LDA |
 
-三個自己的專案用 `git subtree` 合進來，原本的 commit 紀錄都還在（`git log -- credit-sentiment/` 可以看）。作者程式的修改版放在 [credit-sentiment/native/](credit-sentiment/native/README.md)。
+三個自己的專案用 `git subtree` 合進來，原本的 commit 紀錄都還在。匯入前的 commit 路徑沒有子資料夾前綴，所以 `git log -- credit-sentiment/` 只看得到匯入之後的；要看某個專案的完整舊紀錄，先用 `git log --oneline --merges` 找到「import credit-sentiment」那個 merge commit，再看 `git log <merge commit>^2`。作者程式的修改版放在 [credit-sentiment/native/](credit-sentiment/native/README.md)。
 
 ## Pipeline
 
