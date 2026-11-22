@@ -34,7 +34,7 @@ make        # 產生 src_lda_noprune(.exe)，不進 git
 
 ```bash
 D=output/v1_2k/original_code
-python native/export_orig.py $D/data_d17                                  # 先建好資料夾
+python native/export_orig.py $D/data_d17
 python native/cascade_native.py $D/data_d17 $D/cascade_native_d17 3
 python native/eval_native.py $D/cascade_native_d17
 python native/load_selection.py $D/cascade_native_d17 --round 1 --config config.v1_2k.yaml

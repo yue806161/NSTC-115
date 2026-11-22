@@ -13,7 +13,7 @@ from csent.evaluation.splits import heldout_split
 from csent.topic.corpus import load_corpus
 from csent.topic.knowledge import load_sources, news_tokenizer
 def main():
-    out = Path(sys.argv[1]); setup_logging()
+    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); setup_logging()
     cfg = load_config(str(ROOT / "config.v1_2k.yaml")); t = cfg["topic"]
     corpus, _ = heldout_split(load_corpus(cfg.path(t["out_dir"])))
     d = corpus.dictionary
