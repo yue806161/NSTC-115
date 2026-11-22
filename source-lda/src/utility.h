@@ -1,5 +1,8 @@
+// Modified 2026-11 for NSTC-115 (upstream: ucla-scai/Source-LDA bc58ea9):
+//   define _USE_MATH_DEFINES and include <cstdint> (MinGW build). See source-lda/README.md.
 #ifndef SRC_LDA_C_UTILITY_H
 #define SRC_LDA_C_UTILITY_H
+#define _USE_MATH_DEFINES
 //----------------------------------------------------------------------------------
 #include <string>
 #include <gsl/gsl_randist.h>
@@ -10,6 +13,7 @@
 #include <cmath>
 #include <vector>
 #include <algorithm>
+#include <cstdint>
 #include <sstream>
 //----------------------------------------------------------------------------------
 using namespace std;

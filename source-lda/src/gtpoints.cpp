@@ -1,3 +1,5 @@
+// Modified 2026-11 for NSTC-115 (upstream: ucla-scai/Source-LDA bc58ea9):
+//   return values at the end of Load_sample_thread and GtPoints::map (MinGW build). See source-lda/README.md.
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -111,6 +113,7 @@ static void * Load_sample_thread(void *args) {
     }
     delete argsPtr;
     pthread_exit(NULL);
+    return nullptr;
 }
 //----------------------------------------------------------------------------------
 //----------------------------------------------------------------------------------
@@ -345,6 +348,7 @@ double GtPoints::map(int id, double x) {
             low = mid;
         }
     }
+    return 0.0;
 }
 //----------------------------------------------------------------------------------
 //----------------------------------------------------------------------------------

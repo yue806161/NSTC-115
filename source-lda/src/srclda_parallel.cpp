@@ -1,3 +1,5 @@
+// Modified 2026-11 for NSTC-115 (upstream: ucla-scai/Source-LDA bc58ea9):
+//   return a value at the end of the thread wrapper (MinGW build). See source-lda/README.md.
 #define _XOPEN_SOURCE 600
 
 #include <iostream>
@@ -205,6 +207,7 @@ void*SrcLdaParallel::Populate_prob_thread_wrapper(void *args) {
     t->first->Populate_prob_thread(t->second);
     delete t;
     pthread_exit(NULL);
+    return nullptr;
 }
 //----------------------------------------------------------------------------------
 //----------------------------------------------------------------------------------

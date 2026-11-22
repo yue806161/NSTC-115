@@ -1,3 +1,5 @@
+// Modified 2026-11 for NSTC-115 (upstream: ucla-scai/Source-LDA bc58ea9):
+//   no topic pruning, empty topics never hidden, free topic named not_credit_risk. See source-lda/README.md.
 #define _XOPEN_SOURCE 600
 #include <iostream>
 #include <unordered_set>
@@ -690,6 +692,7 @@ void SrcLda::save(int iter) {
 //----------------------------------------------------------------------------------
 //----------------------------------------------------------------------------------
 void SrcLda::prune(int iter, int n_prune, int start_y){
+    return;  // NOPRUNE: keep every topic (1 credit + 1 non-credit design)
     int burn = this->options.burn;
     if (visible_topics.size() <= K) {
         return;
@@ -804,7 +807,7 @@ void SrcLda::Load_deltas(){
     cout << currentDateTime() << "...SrcLDA.Load_deltas - begin\n";
 
     for (int i=0; i<K; i++) {
-        topic_labels.push_back(to_string(i));
+        topic_labels.push_back(K == 1 ? string("not_credit_risk") : "not_credit_risk_" + to_string(i));  // LABEL: name the free topic(s)
     }
 
     ifstream fin;
@@ -1121,7 +1124,7 @@ int SrcLda::Sample(int doc, int token){
     if (n_d[topic][doc] == 0) {
         n_d_dot[topic]--;
     }
-    if (n_w_dot[topic] == 0 && visible_topics.size() > K && !hidden[topic] && options.model != bijective) {
+    if (false && n_w_dot[topic] == 0) {  // NOPRUNE: never hide an empty topic
         cout << currentDateTime() << "...removing topic " << topic << endl;
         Hide_topic(topic);
     }
