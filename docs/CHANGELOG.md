@@ -96,3 +96,26 @@
 
 - 新增 `docs/ISSUES.md`：目前所有還沒解決的問題，用 issue 格式列出優先順序、相依關係、卡在誰，以及要問教授的問題。
 - README 的合格指標說明改成「信用主題留下 ≥ 1/1」，配合 2 個主題的設定。
+
+## 2026-11-20　前處理照教授的四步驟（D17）
+
+| 修改 | 原因 |
+|---|---|
+| `clean.py` 的 NER 與詞形還原從 spaCy 換成 Stanza（Stanford NLP） | 教授指定 Stanford NER |
+| 清理時把移除的實體、LM 情緒詞連同字元位置存進 `clean_tokens.entities`、`sentiment_words` | 步驟 4 要把它們還原到原句 |
+| 情緒階段每一句附上句中的實體與情緒詞（`sentiment_sentences.entities`、`sentiment_words`） | 句子層級情緒分類、辨識情緒對象 |
+| `load_lm_words` 改回傳 詞 → 正面／負面 | 還原時要知道情緒詞的方向 |
+| SQLite 結果檔自動補上新欄位 | 舊的 `results_*.db` 不用刪 |
+| 設定檔 `clean`：拿掉 `spacy_model`、`n_process`，新增 `ner_model`、`device` | Stanza 用 GPU 加速，不用多行程 |
+
+## 2026-11-21～22　D17 後重跑與 μ、σ 搜尋
+
+| 修改 | 原因 |
+|---|---|
+| `NSTC-115-2` 的 PyTorch 換成 CUDA 版（2.14.1+cu126） | 原本是 CPU 版，Stanza 用不到本機的 GTX 1650；清理從每秒 0.28 篇變成約 0.8 篇 |
+| v1_2k 的 `clean_tokens` 用 D17 前處理重跑，舊的備份成 `results.before_d17.db` | D17 換了 NER 和詞形還原 |
+| FT 結尾的版權句不另外刪除 | 使用者決定（D18） |
+| 用新 token 重建語料，重跑 E7、E8 的設定 | 結果見 EXPERIMENTS E9 |
+| 作者原始程式的 3 輪篩選用新語料重跑（`output/v1_2k/original_code/cascade_native_d17/`），新增 `cascade_native.py`、`eval_native.py`；舊的 spaCy 版輸出移到資源回收筒 | 給教授的 phi.dat 要跟上新的前處理；只保留最新版本 |
+| 照論文方式在 2 主題設定下搜尋 μ、σ（42 組），舊設定的結果改名為 `mu_sigma_search.e3_old_design.csv` | D8；結果見 EXPERIMENTS E10 |
+| ISSUES、PLAN 補上 E9、E10、Stanza 的問題與要問教授的事 | 回報教授前整理 |

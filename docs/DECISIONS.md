@@ -22,6 +22,8 @@
 | D14 | 11-15 | 用 SOLID 原則重構程式結構 | 使用者 | 已完成 |
 | D15 | 11-15 | 主題清單改從**全部文章**的標籤取，不從訓練樣本取 | 使用者 | 被 D16 取代 |
 | D16 | 11-16 | **全部只有 2 個主題：1 個信用主題、1 個非信用主題**；不設 150 個一般主題，讓模型自己跑 | 教授 | 有效 |
+| D17 | 11-20 | **前處理照教授的四步驟**：Stanford NER 移除實體 → 清理 → 移除 LM 情緒詞 → 情緒階段還原到原句 | 教授 | 有效 |
+| D18 | 11-21 | FT 內文結尾的版權句（Copyright Financial Times Limited … All Rights Reserved.）不另外刪除 | 使用者 | 有效 |
 
 ## D5　移除完整的 LM 正負詞表
 
@@ -43,7 +45,7 @@
 - **決定**：照論文 Section IV-C，在我們的資料上找讓 held-out perplexity 達到局部最小的 μ、σ，不直接用論文 Reuters 的 0.7、0.3。
 - **原因**：0.7／0.3 是 Reuters 語料的答案。
 - **σ 的意義**：論文寫法前後不一致（正文寫 N(μ, σ)，合成實驗寫 N(μ, σ²)）。官方程式的常態密度用的是 σ²，所以**σ 是標準差**。
-- **狀態**：第一輪搜尋是在改成官方做法之前跑的，要重跑。
+- **狀態**：第一輪搜尋是在改成官方做法之前跑的。11-22 在 2 主題、D17 語料上重跑（EXPERIMENTS E10）：perplexity 最低在 μ 接近 0，但這時信用主題變成政治、一般新聞（AUC 0.33），不能用。目前的 μ 1、σ 0 是依信用標籤 AUC 選的，不符合論文的選法，**待教授決定**。
 
 ## D9　論文沒寫的細節照官方程式
 
@@ -102,3 +104,22 @@
 
 - **原因**：功能越加越多，`source_lda.py` 同時負責抽樣、先驗、刪除規則、訓練流程、輸出和挑選文章，要換刪除規則或測試新方案都得改同一個大檔案。
 - **做法**：見 [PLAN.md](PLAN.md) 的「程式結構」。重點是把刪除規則抽成可以替換的類別，之後要測方案 C（文章數門檻）或 E（信用主題不刪），只要新增一個類別，不用動抽樣程式。
+
+## D17　前處理照教授的四步驟
+
+| 步驟 | 教授的要求 | 做法 | 程式 |
+|---|---|---|---|
+| 1. 移除命名實體 | Stanford NER（Tsai et al., 2016），移除人名、公司、國家 | **Stanza**（Stanford NLP 團隊的官方 Python 套件）的英文 NER（OntoNotes 模型），移除 PERSON、ORG、GPE、NORP、LOC；另外用 pycountry 國名清單補抓 | `clean.py`：`Cleaner.analyze` |
+| 2. 文本清理 | 去標點、去停用詞、小寫、詞形還原 | 只留純字母的詞（去掉標點、數字）、spaCy 停用詞表、小寫、Stanza 詞形還原 | 同上 |
+| 3. 移除情緒詞 | LM（2015）字典的情緒詞不進主題萃取 | 移除 LM 正、負詞（同 D5） | 同上 |
+| 4. 還原原始文本 | 算情緒前把實體、情緒詞還原到原句，支援句子層級分類與情緒對象辨識 | FinBERT 本來就讀原文的句子；清理時把移除的實體、情緒詞連同字元位置存進 `clean_tokens`，情緒階段依位置放回每一句（`sentiment_sentences.entities`、`sentiment_words`） | `sentiment.py`：`restore` |
+
+- **為什麼用 Stanza 而不是 Java 版 Stanford NER**：本機沒有 Java；Stanza 是同一個團隊的 Python 版，同時提供詞形還原，整個清理用一個 pipeline。要改用 CoNLL 的 3 類模型（PER/ORG/LOC，比較接近舊版 Stanford NER）可以設 `clean.ner_model: conll03`，`drop_entity_labels` 改成 `[PER, ORG, LOC]`。**待教授確認是否可以。**
+- **速度**：Stanza 在本機 CPU 約 0.3 篇/秒（spaCy 版快很多）；本機 GPU（GTX 1650 Max-Q 4 GB，CUDA 版 torch 2.14.1+cu126）約 0.74 篇/秒，2,000 篇約 45 分鐘，顯存用到約 3.9 GB。全部 18 萬篇要在實驗室用 GPU 跑。
+- **影響**：清理換了 NER 和詞形還原，`clean_tokens` 要用 `--overwrite` 重跑，之後的語料、Source-LDA 結果（EXPERIMENTS E7、E8）也要重跑才會一致。
+
+## D18　FT 版權句不另外刪除
+
+- **現象**：v1_2k 的 1,304 篇 FT 有 1,271 篇的 `full_text` 結尾是「Copyright Financial Times Limited 年份. All Rights Reserved.」，是 ProQuest 全文的一部分，不是另一個欄位。
+- **D17 重跑後**：Stanza 把 All Rights Reserved 誤判成 ORG 而移除；Copyright Financial Times Limited 大多沒被抓到，所以 copyright、financial、times、limited 各多出約 700 次（舊版 spaCy 則是留下 rights、reserved）。FinBERT 也會把這句當成一個句子（多半中性）。
+- **決定**：不另外刪除，照教授的前處理原樣處理。

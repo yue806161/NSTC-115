@@ -16,10 +16,10 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | 階段 | 指令 | 狀態 |
 |---|---|---|
 | Text | news-to-db | 完成 |
-| Content | `python -m csent.clean` | 完成 |
-| Topic：語料 | `python -m csent.topic.corpus` | 完成 |
+| Content | `python -m csent.clean` | 完成：已改成教授的四步驟（D17），v1_2k 已重跑 |
+| Topic：語料 | `python -m csent.topic.corpus` | 完成（已用 D17 的 token 重建） |
 | Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
-| Topic：Source-LDA | `python -m csent.topic.source_lda` | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（EXPERIMENTS E7） |
+| Topic：Source-LDA | `python -m csent.topic.source_lda` | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7；換成教授的前處理後仍一樣，E9） |
 | Topic：挑選文章 | 同上 | 待 Source-LDA 解決後再調門檻 |
 | Sentiment | `python -m csent.sentiment` | 完成（用測試資料跑過） |
 | 彙總 | `python -m csent.aggregate` | 完成（頻率待確認） |
@@ -34,17 +34,21 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 - 只有 2 個主題時，每個詞都得分給其中一個。信用先驗的用詞比較接近商業新聞，所以**信用主題吸收了整個商業、市場類的內容**（37～56% 的詞），另一半是政治和一般新聞。
 - 對照 ProQuest 信用標籤，最好的一組 AUC 0.77、precision 5.1%（隨機是 2.9%），挑中 900 多篇。等於挑出的是「商業新聞」，不是「信用新聞」。
 - 信用新聞在隨機樣本裡只佔約 3%，2 個主題的模型很難把它單獨切出來。
+- 照教授的前處理四步驟（D17）重跑後結果幾乎一樣（E9），問題不在前處理。
+- 照論文用 perplexity 選 μ、σ（E10），最佳值會讓先驗失效、信用主題變成政治新聞（AUC 0.33）；目前的 μ 1、σ 0 是用信用標籤選的。
 
 ## 下一步：要和教授討論
 
 | 問題 | 說明 |
 |---|---|
 | 2 個主題的結果是否符合預期 | 信用主題目前等於「商業新聞」。教授的原意如果是「信用 vs 非信用」，需要確認這樣的結果能不能用 |
-| 多輪篩選要不要採用 | 同樣的 2 主題模型重複跑在上一輪挑中的文章上（EXPERIMENTS E8）：λ 固定 1、跑 3 輪時 precision 15.9%（隨機 2.9%）、recall 33%，信用主題的用詞也變成 debt、credit、bond、rating。不是論文的做法，要教授同意；輪數和每輪門檻也要定 |
+| 多輪篩選要不要採用 | 同樣的 2 主題模型重複跑在上一輪挑中的文章上（E8、E9）：λ 固定 1、跑 3 輪時 precision 約 14～16%（隨機 2.9%）、recall 約 33%，信用主題的用詞也變成 debt、credit、bond、rating。不是論文的做法，要教授同意；輪數和每輪門檻也要定 |
+| 增加一個商業新聞的主題 | 改成 3 個主題（信用、商業、其他），讓商業新聞有地方去。違反 2 主題的設計（D16），還沒測試 |
 | 能不能讓信用主題更貼近先驗 | 在論文範圍內能調的只有 μ、σ、α（E7 已試，AUC 最高 0.77）。要更強的先驗（例如固定先驗份量）就不符合論文 |
 | 語料要不要先篩選 | 如果語料先限縮在財經類，「商業 vs 其他」的切法就不會發生，信用主題才有機會對到信用內容 |
 | 挑選門檻 | 暫定 0.5，要依教授的定義決定 |
-| μ、σ 搜尋 | 方向確定後再做；2 個主題時 1,000 輪不到 1 分鐘，16 組約 15 分鐘 |
+| μ、σ 怎麼選 | 照論文用 perplexity 選會讓信用主題失效（E10）；能不能改用 μ 1、σ 0 |
+| NER 工具 | 用 Stanza（Stanford NLP 的 Python 版），不是 Java 版 Stanford NER（D17） |
 
 
 ## 待教授確認
@@ -57,7 +61,8 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | 合格指標 | 見 DECISIONS D13 |
 | 彙總頻率 | 日（D） |
 | 排除的版面 | 無 |
-| μ、σ | 待重新搜尋 |
+| μ、σ | 1、0（依信用標籤選，不是論文的選法，E10） |
+| NER | Stanza（D17） |
 
 ## 程式結構
 
