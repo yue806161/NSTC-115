@@ -1,0 +1,11 @@
+# Byte-compiled files
+__pycache__/
+*.pyc
+
+# Generated databases (regenerate with `python main.py <input.txt>`)
+data
+
+news
+
+# Raw ProQuest exports + generated DB (capital D for case-sensitive filesystems)
+Data

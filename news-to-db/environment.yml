@@ -1,0 +1,7 @@
+name: NSTC-115-text-project
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pymongo
+  - pip
