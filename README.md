@@ -9,9 +9,9 @@
 | [text-signals/](text-signals/readme.md) | 新聞爬蟲（CLI `crawler`），文章存到 MongoDB | yue806161/NSTC-115-CreditRisk_TextSignals（`feature/bpc-fetch-eval` 分支） |
 | [news-to-db/](news-to-db/README.md) | 把 ProQuest 匯出的 FT、WSJ `.txt` 拆成欄位，寫進 MongoDB／SQLite | yue806161/news-to-db |
 | [credit-sentiment/](credit-sentiment/README.md) | 清理 → Source-LDA 挑信用文章 → FinBERT 情緒 → 彙總 | yue806161/credit-sentiment |
-| `source-lda/` | Source-LDA 論文作者的原始程式（git submodule，**不修改、不 push**） | ucla-scai/Source-LDA |
+| [source-lda/](source-lda/README.md) | Source-LDA 論文作者的 C++ 程式，改成不刪主題（AGPL-3.0） | 複製自 ucla-scai/Source-LDA bc58ea9 |
 
-三個自己的專案用 `git subtree` 合進來，原本的 commit 紀錄都還在。匯入前的 commit 路徑沒有子資料夾前綴，所以 `git log -- credit-sentiment/` 只看得到匯入之後的；要看某個專案的完整舊紀錄，先用 `git log --oneline --merges` 找到「import credit-sentiment」那個 merge commit，再看 `git log <merge commit>^2`。作者程式的修改版放在 [credit-sentiment/native/](credit-sentiment/native/README.md)。
+三個自己的專案用 `git subtree` 合進來，原本的 commit 紀錄都還在。匯入前的 commit 路徑沒有子資料夾前綴，所以 `git log -- credit-sentiment/` 只看得到匯入之後的；要看某個專案的完整舊紀錄，先用 `git log --oneline --merges` 找到「import credit-sentiment」那個 merge commit，再看 `git log <merge commit>^2`。`source-lda/` 是從作者 repo 複製進來的（沒有連到作者的 repo），git 歷史裡先是原版，下一個 commit 是我們的修改。
 
 ## Pipeline
 
@@ -19,7 +19,7 @@
 |---|---|---|
 | Text：抓新聞、匯入資料庫 | `news-to-db/`（`text-signals/` 是另一個新聞來源） | `python main.py <txt>` |
 | Content：NER 移除實體、清理、移除 LM 情緒詞 | `credit-sentiment/` | `python -m csent.clean` |
-| Topic：Source-LDA 挑信用文章 | `credit-sentiment/` | `python -m csent.topic.corpus`，再用 `native/` 的作者程式（或 `python -m csent.topic.source_lda`） |
+| Topic：Source-LDA 挑信用文章 | `credit-sentiment/`、`source-lda/` | `python -m csent.topic.corpus`，再用 `native/` 的腳本執行作者程式，見 [native/README.md](credit-sentiment/native/README.md) |
 | Sentiment：FinBERT（`yiyanghkust/finbert-tone`） | `credit-sentiment/` | `python -m csent.sentiment` |
 | 彙總 | `credit-sentiment/` | `python -m csent.aggregate` |
 
@@ -30,8 +30,9 @@
 ```bash
 git clone https://github.com/yue806161/NSTC-115.git
 cd NSTC-115
-git submodule update --init      # 要用作者原始程式時才需要（約 560 MB，含作者的實驗資料）
 ```
+
+Topic 階段要先編譯作者程式（需要 GSL、C++11），見 [source-lda/README.md](source-lda/README.md)。
 
 ## 環境
 
@@ -47,8 +48,9 @@ git submodule update --init      # 要用作者原始程式時才需要（約 56
 原始新聞、資料庫、模型輸出、論文 PDF、LM 詞表都不進 git，各專案的 `.gitignore` 有列出。換電腦時要自己複製：
 
 - `news-to-db/Data/`（ProQuest txt、SQLite）
-- `credit-sentiment/output/`、`resource/`、`refference/`
+- `credit-sentiment/output/`、`resource/`、`refference/`（`figure2.png` 除外）
 - `text-signals/articles/`、`data/`、`config/sites_cache.json`
+- `source-lda/src/src_lda_noprune(.exe)`：編譯產生
 
 ## 測試
 
