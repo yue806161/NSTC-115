@@ -11,8 +11,8 @@
    ```
 2. **拉專案 + 裝套件**：
    ```bash
-   git clone https://github.com/yue806161/NSTC-115-CreditRisk_TextSignals.git
-   cd NSTC-115-CreditRisk_TextSignals
+   git clone https://github.com/yue806161/NSTC-115-pipeline.git
+   cd NSTC-115-pipeline/text-signals
    pip install -e ".[test]"
    ```
    這裡用 `pip install -e`，專案沒有用 `uv`（沒有 `uv.lock`／`environment.yml`），`pyproject.toml` 是標準 setuptools 設定。
