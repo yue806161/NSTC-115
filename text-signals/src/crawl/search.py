@@ -16,20 +16,6 @@ def _freshness_range(since: str) -> str:
     return f"{start.isoformat()}to{end.isoformat()}"
 
 
-def filter_urls(urls: list[str], supported_domains: set[str]) -> list[dict]:
-    """Filter a list of URLs to only those on supported paywall sites."""
-    results = []
-    seen = set()
-    for url in urls:
-        if url in seen:
-            continue
-        domain = domain_from_url(url)
-        if domain in supported_domains:
-            seen.add(url)
-            results.append({"url": url, "domain": domain, "supported": True})
-    return results
-
-
 def search_brave(
     query: str,
     supported_domains: set[str],

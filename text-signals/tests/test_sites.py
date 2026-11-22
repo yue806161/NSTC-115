@@ -36,13 +36,6 @@ def test_bypass_type_branches(sites_js_file):
     assert sites["nytimes.com"].bypass_type() == "referer:google"
 
 
-def test_to_dict_includes_bypass_type(sites_js_file):
-    sites = parse_sites_js(sites_js_file)
-    d = sites["ft.com"].to_dict()
-    assert d["bypass_type"] == "ua:googlebot"
-    assert d["domain"] == "ft.com"
-
-
 def test_get_sites_map_writes_and_uses_cache(sites_js_file):
     sites = get_sites_map(sites_js_file)
     assert len(sites) == 7

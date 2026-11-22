@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import respx
 
-from crawl.search import _freshness_range, filter_urls, search_brave, search_sites
+from crawl.search import _freshness_range, search_brave, search_sites
 
 
 def test_freshness_range_today():
@@ -17,20 +17,6 @@ def test_freshness_range_days():
     start, end = result.split("to")
     expected_start = (datetime.now(timezone.utc) - timedelta(days=7)).date().isoformat()
     assert start == expected_start
-
-
-def test_filter_urls_keeps_only_supported_domains_and_dedupes():
-    supported = {"ft.com", "wsj.com"}
-    urls = [
-        "https://www.ft.com/a",
-        "https://www.ft.com/a",  # duplicate
-        "https://www.example.com/b",
-        "https://www.wsj.com/c",
-    ]
-    results = filter_urls(urls, supported)
-    assert len(results) == 2
-    domains = {r["domain"] for r in results}
-    assert domains == {"ft.com", "wsj.com"}
 
 
 def test_search_brave_returns_empty_without_api_key(no_brave_key):

@@ -29,18 +29,9 @@ def is_valid_category(category: str) -> bool:
     return category in CANONICAL_CATEGORIES
 
 
-def get_site_type(domain: str) -> str | None:
-    """Media type of `domain` (journal/daily/newswire/broadcast), if known."""
-    return _SITES.get(domain, {}).get("site_type")
-
-
 def get_category_path(domain: str, category: str) -> str | None:
     """URL path on `domain` that carries `category` articles, if known."""
     return _SITES.get(domain, {}).get("category_paths", {}).get(category)
-
-
-def has_category_mapping(domain: str, category: str) -> bool:
-    return get_category_path(domain, category) is not None
 
 
 def get_all_sites() -> dict:

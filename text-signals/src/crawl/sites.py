@@ -49,11 +49,6 @@ class SiteStrategy:
             return "block_js"
         return "cookies"
 
-    def to_dict(self) -> dict:
-        d = asdict(self)
-        d["bypass_type"] = self.bypass_type()
-        return d
-
 
 def parse_sites_js(path: Path | None = None) -> dict[str, SiteStrategy]:
     """Parse sites.js and return {domain: SiteStrategy} map."""
