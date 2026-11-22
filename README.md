@@ -20,6 +20,7 @@
 | 文件 | 內容 |
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | 專案規劃：目標、各階段進度、目前的問題、下一步、待教授確認、程式結構 |
+| [docs/ISSUES.md](docs/ISSUES.md) | 問題清單：目前還沒解決的問題（issue 格式）、優先順序、卡在誰、給教授的問題 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 決策紀錄：每個決定的內容、原因、決定者（包括 v2／v3 為什麼棄用、合格指標怎麼訂） |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 修改紀錄：依時間記錄改了什麼、為什麼 |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 實驗紀錄：每次試跑的設定與數據 |

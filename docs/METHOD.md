@@ -26,9 +26,9 @@
 | σ 的意義 | 寫法不一致 | 標準差 | 標準差 |
 | λ 積分點 | 沒寫 | 25 點，[μ−2σ, μ+2σ] ∩ [0, 1] | 同官方 |
 | ε | 很小的正數 | DBL_EPSILON（2.22×10⁻¹⁶） | 同官方 |
-| 自由主題 K | 沒寫 | 100 | 100（暫定） |
-| 刪除主題 | 刪掉出現在太少文章裡的主題 | 第 100 輪起每 100 輪刪最小的主題，3/4 輪時剩 K 個 | 同官方（可換規則） |
-| 已知主題 | Reuters 類別 → Wikipedia，80 個 | — | ProQuest 標籤 → Wikipedia，150 個 ＋ 信用 5 個 |
+| 自由主題 K | 沒寫 | 100 | 1（教授指示，D16） |
+| 刪除主題 | 刪掉出現在太少文章裡的主題 | 第 100 輪起每 100 輪刪最小的主題，3/4 輪時剩 K 個 | 不刪（只有 2 個主題） |
+| 已知主題 | 整個資料集的 Reuters 類別 → Wikipedia，80 個（49 個出現在樣本） | — | 1 個信用主題（23 篇信用條目合成，教授指示） |
 | 文章數 | 2,000 | — | 1,956（v1_2k） |
 
 ## 論文的知識來源（Reuters 實驗）
@@ -46,7 +46,15 @@
 
 ## 我們的知識來源
 
-見 [DECISIONS.md](DECISIONS.md) D10～D12。清單在 `scripts/subject_topics.csv`，下載用 `scripts/fetch_knowledge_sources.py`。
+見 [DECISIONS.md](DECISIONS.md) D10～D12、D15。
+
+目前只有 1 個信用主題（D16）：23 篇信用相關的 Wikipedia 條目合成一篇文本，清單在 `scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`。
+
+```bash
+python scripts/fetch_knowledge_sources.py --config config.v1_2k.yaml   # → <topic.prior_dir>/credit/credit_risk.txt
+```
+
+先前試過的 150 個 ProQuest 標籤主題（D10～D12、D15）已依 D16 刪除，紀錄保留在 DECISIONS、EXPERIMENTS E5～E6。
 
 ## 不是論文內容的部分
 

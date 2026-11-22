@@ -67,3 +67,32 @@
 - `scripts/fetch_prior_subjects.py` 改名為 `fetch_knowledge_sources.py`。
 - 文件拆成 `docs/` 下的修改紀錄、決策紀錄、專案規劃、實驗紀錄、方法說明。
 - 驗證：14 個測試通過；重構後重跑 smoke，結果和重構前完全相同。
+
+## 2026-11-15　主題清單改從全部文章取
+
+| 修改 | 原因 |
+|---|---|
+| 新增 `csent/topic/subject_tags.py`：標籤清理、合併、排名 | 原本是臨時腳本，改成正式程式才能重現 |
+| 新增 `scripts/build_topic_list.py`：從全部文章的標籤排名產生 `subject_topics.csv` | 照論文，用整個資料集的分類清單（D15） |
+| 新增 `scripts/tag_titles.csv`：標籤對應 Wikipedia 條目的人工對照表 | 對應關係要能檢查、修改；遇到沒對應過的標籤，程式會停下來列出 |
+| 知識來源改放 `resource/knowledge_sources/`（`topic.prior_dir`） | 新舊清單分開，避免舊檔案混進來；`fetch_knowledge_sources.py` 會列出不在清單裡的多餘檔案 |
+| `fetch_wikipedia` 遇到消歧義頁會報錯 | 新清單的 Investigation 抓到的是消歧義頁，改對應到 Criminal investigation |
+
+## 2026-11-16　改成 2 個主題（教授指示）
+
+| 修改 | 原因 |
+|---|---|
+| 信用先驗合成 1 個主題：`resource/credit_prior/credit/credit_risk.txt`（23 篇條目） | 教授：全部只有 2 個主題，1 個信用、1 個非信用（D16） |
+| `fetch_knowledge_sources.py` 只下載信用主題 | 不再設一般主題 |
+| 設定：`num_free_topics: 1`、`pruning: none`、`threshold: 0.5`、合格指標的信用主題 ≥ 1 | 配合 2 個主題 |
+| 刪除 150 個一般主題的工具和資料：`scripts/build_topic_list.py`、`tag_titles.csv`、`subject_topics.csv`、`csent/topic/subject_tags.py`、`resource/knowledge_sources/` | 依 D16 不再使用 |
+
+## 2026-11-16　多輪篩選實驗
+
+- 新增 `scripts/cascade_test.py`：同樣的 1 信用 ＋ 1 非信用模型，重複跑在上一輪挑中的文章上，每輪對照信用標籤。不寫入資料庫。
+- 原因：使用者提議。2 個主題時第 1 輪只能切出「商業新聞」，想看重複切下去能不能切出信用新聞（結果見 EXPERIMENTS E8）。
+
+## 2026-11-16　問題清單
+
+- 新增 `docs/ISSUES.md`：目前所有還沒解決的問題，用 issue 格式列出優先順序、相依關係、卡在誰，以及要問教授的問題。
+- README 的合格指標說明改成「信用主題留下 ≥ 1/1」，配合 2 個主題的設定。

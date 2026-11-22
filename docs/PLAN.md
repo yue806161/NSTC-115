@@ -18,8 +18,8 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | Text | news-to-db | 完成 |
 | Content | `python -m csent.clean` | 完成 |
 | Topic：語料 | `python -m csent.topic.corpus` | 完成 |
-| Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成（暫定，待教授確認） |
-| Topic：Source-LDA | `python -m csent.topic.source_lda` | **進行中**：信用主題在刪除主題時全部被刪 |
+| Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
+| Topic：Source-LDA | `python -m csent.topic.source_lda` | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（EXPERIMENTS E7） |
 | Topic：挑選文章 | 同上 | 待 Source-LDA 解決後再調門檻 |
 | Sentiment | `python -m csent.sentiment` | 完成（用測試資料跑過） |
 | 彙總 | `python -m csent.aggregate` | 完成（頻率待確認） |
@@ -27,35 +27,33 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 
 ## 目前卡住的問題
 
-照官方做法訓練時，**信用主題全部被刪掉**（詳見 [EXPERIMENTS.md](EXPERIMENTS.md) E4、E5）：
+完整的問題清單（含優先順序、相依關係、給教授的問題）見 [ISSUES.md](ISSUES.md)。
 
-- 信用主題學到的詞是正確的（例如 bankruptcy：creditor、debtor、court、chapter），問題不是學錯，是**太小**。
-- 已知主題加起來約佔一半的詞，但分散在 155 個主題裡，每個平均只有約 850 個詞，比自由主題（約 1,400）小。官方規則是刪掉詞數最少的主題，所以已知主題吃虧，信用主題（合計只佔 0.9%）最先被刪。
-- 論文自己也有這個現象：Reuters 的 80 個已知主題最後只剩 15 個。
+教授的設計（DECISIONS D16）：全部只有 2 個主題，1 個信用、1 個非信用。實際跑出來（EXPERIMENTS E7）：
 
-## 下一步：用 quick 模式測試解決方案
+- 只有 2 個主題時，每個詞都得分給其中一個。信用先驗的用詞比較接近商業新聞，所以**信用主題吸收了整個商業、市場類的內容**（37～56% 的詞），另一半是政治和一般新聞。
+- 對照 ProQuest 信用標籤，最好的一組 AUC 0.77、precision 5.1%（隨機是 2.9%），挑中 900 多篇。等於挑出的是「商業新聞」，不是「信用新聞」。
+- 信用新聞在隨機樣本裡只佔約 3%，2 個主題的模型很難把它單獨切出來。
 
-每個方案跑一次 quick 約 3 分鐘，以合格指標比較（見 [DECISIONS.md](DECISIONS.md) D13）。
+## 下一步：要和教授討論
 
-| 方案 | 做法 | 符合論文嗎 | 要改什麼 |
-|---|---|---|---|
-| A | 跑完整的 1,000 輪確認 | 完全符合 | 不用改，約 2 小時 |
-| B | 自由主題數 K 調小（10～20） | 只改參數 | `--set num_free_topics=20` |
-| C | 刪除規則改用論文正文的「文章數門檻」 | 符合論文正文，和官方程式不同 | 新增一個 `PruningRule` 類別 |
-| D | 合併重疊的已知主題（150 → 50～80） | 符合 | 重新整理 `scripts/subject_topics.csv` |
-| E | 信用主題不刪 | **不符合**，要教授同意 | 新增一個 `PruningRule` 類別 |
-| F | 先寬鬆篩選語料（只留財經類） | 方法符合，資料有篩選 | 要教授同意 |
+| 問題 | 說明 |
+|---|---|
+| 2 個主題的結果是否符合預期 | 信用主題目前等於「商業新聞」。教授的原意如果是「信用 vs 非信用」，需要確認這樣的結果能不能用 |
+| 多輪篩選要不要採用 | 同樣的 2 主題模型重複跑在上一輪挑中的文章上（EXPERIMENTS E8）：λ 固定 1、跑 3 輪時 precision 15.9%（隨機 2.9%）、recall 33%，信用主題的用詞也變成 debt、credit、bond、rating。不是論文的做法，要教授同意；輪數和每輪門檻也要定 |
+| 能不能讓信用主題更貼近先驗 | 在論文範圍內能調的只有 μ、σ、α（E7 已試，AUC 最高 0.77）。要更強的先驗（例如固定先驗份量）就不符合論文 |
+| 語料要不要先篩選 | 如果語料先限縮在財經類，「商業 vs 其他」的切法就不會發生，信用主題才有機會對到信用內容 |
+| 挑選門檻 | 暫定 0.5，要依教授的定義決定 |
+| μ、σ 搜尋 | 方向確定後再做；2 個主題時 1,000 輪不到 1 分鐘，16 組約 15 分鐘 |
 
-建議順序：C ＋ D → 若仍不合格，再和教授討論 E 或 F。
 
 ## 待教授確認
 
 | 項目 | 目前的暫定值 |
 |---|---|
-| 知識來源（150 個主題清單、5 個信用主題） | `scripts/subject_topics.csv`、`scripts/fetch_knowledge_sources.py` |
-| 自由主題數 K | 100（官方 Reuters 設定） |
-| 刪除規則（官方程式 vs 論文正文的文章數門檻） | 官方程式 |
-| 挑選門檻（信用主題比例） | 0.2 |
+| 信用主題的先驗（23 篇 Wikipedia 條目） | `scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES` |
+| 主題數 | 2（教授已定） |
+| 挑選門檻（信用主題比例） | 0.5 |
 | 合格指標 | 見 DECISIONS D13 |
 | 彙總頻率 | 日（D） |
 | 排除的版面 | 無 |
@@ -86,8 +84,8 @@ csent/
   evaluation/                         只給實驗用，不進正式流程
     splits.py, labels.py, metrics.py    held-out 切分、信用標籤、指標與合格判定
 scripts/                              一次性或實驗用的指令
-  fetch_knowledge_sources.py, subject_topics.csv
-  build_credit_labels.py, quick_test.py, search_mu_sigma.py
+  fetch_knowledge_sources.py          信用主題的先驗（Wikipedia）
+  build_credit_labels.py, quick_test.py, search_mu_sigma.py, cascade_test.py
   run_stage.sh                        實驗室用 tmux 跑某個階段
 ```
 
