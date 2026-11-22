@@ -119,3 +119,20 @@
 | 作者原始程式的 3 輪篩選用新語料重跑（`output/v1_2k/original_code/cascade_native_d17/`），新增 `cascade_native.py`、`eval_native.py`；舊的 spaCy 版輸出移到資源回收筒 | 給教授的 phi.dat 要跟上新的前處理；只保留最新版本 |
 | 照論文方式在 2 主題設定下搜尋 μ、σ（42 組），舊設定的結果改名為 `mu_sigma_search.e3_old_design.csv` | D8；結果見 EXPERIMENTS E10 |
 | ISSUES、PLAN 補上 E9、E10、Stanza 的問題與要問教授的事 | 回報教授前整理 |
+
+## 2026-11-22　第四階段接上作者程式第 1 輪的結果
+
+| 修改 | 原因 |
+|---|---|
+| 作者程式第 1 輪挑中的 928 篇寫進 `topic_selection`，跑完 Sentiment 和彙總 | 使用者要用只跑一輪 LDA 的結果；數據見 EXPERIMENTS E11 |
+
+## 2026-11-23　併入整合 repo NSTC-115，Topic 改用作者程式（D19）
+
+| 修改 | 原因 |
+|---|---|
+| credit-sentiment 和 news-to-db、text-signals 用 git subtree 合成一個 repo（NSTC-115），commit 紀錄保留 | 整條 pipeline 放在一起，實驗室只要 clone 一次 |
+| 作者的 Source-LDA 放進 repo 根目錄 `source-lda/`：先放原版（bc58ea9），再套用不刪主題和編譯修正 | git 歷史本身記錄改了什麼（AGPL 要求）；不再依賴 submodule |
+| 新增 `native/`：`export_orig.py`、`cascade_native.py`、`eval_native.py`（原本只在不進 git 的 output 裡，路徑改成相對路徑），以及 `load_selection.py` | 作者程式的執行、評估，和把挑中的文章接到第四階段 |
+| 刪除 Python 版 Source-LDA（`csent/topic/source_lda/`、`selection.py`）、`quick_test.py`、`search_mu_sigma.py`、`cascade_test.py`、`evaluation.pass`、numba | D19：Topic 只用作者程式 |
+| 設定檔的 `topic` 只留 `prior_dir`、`dictionary`、`out_dir` | 其他參數只有 Python 版在用；作者程式的參數寫在 `native/cascade_native.py` |
+| `refference/figure2.png` 改成進 git | README 有用到這張圖 |

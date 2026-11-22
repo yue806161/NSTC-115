@@ -11,19 +11,20 @@
 | D3 | 11-14 | `refference/` 不進 git | 使用者 | 有效 |
 | D4 | 11-14 | 跳過全文是「無法使用。」的文章 | 使用者 | 有效 |
 | D5 | 11-14 | 清理時移除完整的 LM 正負詞表，包括 default、bankruptcy | 使用者 | 有效 |
-| D6 | 11-14 | 主題模型照論文完整實作 Source-LDA | 使用者 | 有效 |
+| D6 | 11-14 | 主題模型照論文完整實作 Source-LDA | 使用者 | 被 D19 取代 |
 | D7 | 11-15 | **只保留 v1；v2、v3 棄用並刪除** | 使用者 | 有效 |
 | D8 | 11-15 | μ、σ 要用 perplexity 在我們的資料上找 | 使用者 | 有效，待重跑 |
 | D9 | 11-15 | 論文沒寫的細節照作者官方程式 | 使用者 | 有效 |
 | D10 | 11-15 | 知識來源照論文步驟：語料自己的分類清單加上 Wikipedia | 使用者 | 被 D16 取代 |
 | D11 | 11-15 | 已知主題取 150 個 | 使用者 | 被 D16 取代 |
 | D12 | 11-15 | 信用主題另外補 5 個 | 助理提出，使用者同意 | 被 D16 取代（合成 1 個） |
-| D13 | 11-15 | 快速測試模式與合格指標 | 使用者要求，門檻由助理暫訂 | 有效（暫定） |
+| D13 | 11-15 | 快速測試模式與合格指標 | 使用者要求，門檻由助理暫訂 | 已刪除（D19） |
 | D14 | 11-15 | 用 SOLID 原則重構程式結構 | 使用者 | 已完成 |
 | D15 | 11-15 | 主題清單改從**全部文章**的標籤取，不從訓練樣本取 | 使用者 | 被 D16 取代 |
 | D16 | 11-16 | **全部只有 2 個主題：1 個信用主題、1 個非信用主題**；不設 150 個一般主題，讓模型自己跑 | 教授 | 有效 |
 | D17 | 11-20 | **前處理照教授的四步驟**：Stanford NER 移除實體 → 清理 → 移除 LM 情緒詞 → 情緒階段還原到原句 | 教授 | 有效 |
 | D18 | 11-21 | FT 內文結尾的版權句（Copyright Financial Times Limited … All Rights Reserved.）不另外刪除 | 使用者 | 有效 |
+| D19 | 11-23 | **Topic 階段改用作者的程式**（source-lda/ 修改版），刪除自己寫的 Python 版 Source-LDA 與相關實驗工具 | 使用者 | 有效 |
 
 ## D5　移除完整的 LM 正負詞表
 
@@ -123,3 +124,10 @@
 - **現象**：v1_2k 的 1,304 篇 FT 有 1,271 篇的 `full_text` 結尾是「Copyright Financial Times Limited 年份. All Rights Reserved.」，是 ProQuest 全文的一部分，不是另一個欄位。
 - **D17 重跑後**：Stanza 把 All Rights Reserved 誤判成 ORG 而移除；Copyright Financial Times Limited 大多沒被抓到，所以 copyright、financial、times、limited 各多出約 700 次（舊版 spaCy 則是留下 rights、reserved）。FinBERT 也會把這句當成一個句子（多半中性）。
 - **決定**：不另外刪除，照教授的前處理原樣處理。
+
+## D19　Topic 階段改用作者的程式
+
+- **決定**：主題模型改用作者公開的 C++ 程式（ucla-scai/Source-LDA bc58ea9 的修改版，放在 repo 根目錄 `source-lda/`），由 `native/` 的腳本執行、評估，再用 `native/load_selection.py` 把挑中的文章寫進 `topic_selection`。自己寫的 Python 版（`csent/topic/source_lda/`、`selection.py`）以及只為它寫的 `quick_test.py`、`search_mu_sigma.py`、`cascade_test.py`、合格指標（`evaluation.pass`）都刪除。
+- **原因**：教授要的是作者程式的原始輸出（phi.dat）。2 主題設計、λ 固定 1 時兩套程式的結果一致（Python 版 E9 第 1 輪 AUC 0.782、挑中 939 篇；作者程式同設定 AUC 0.773、挑中 928 篇），維護兩套沒有必要。第四階段（Sentiment）已改用作者程式第 1 輪挑中的文章（E11）。
+- **對作者程式的修改**：編譯修正、不刪主題、非信用主題命名為 `not_credit_risk`，見 `source-lda/README.md`。授權沿用 AGPL-3.0。
+- **影響**：E1～E10 的紀錄保留，但重現它們要從 git 歷史拿回 Python 版。μ、σ 的 perplexity 搜尋（D8）以後要做，得改用作者程式的 `-perplexity` 選項。

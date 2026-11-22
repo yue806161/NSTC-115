@@ -2,6 +2,8 @@
 
 所有實驗都用 `config.v1_2k.yaml` 的語料：1,956 篇（`clean --sample-rate 0.0115`，論文 Reuters 實驗的規模）。依時間排序。
 
+E1～E10 用的是自己寫的 Python 版 Source-LDA（numba），已於 2026-11-23 刪除（DECISIONS D19），要重現得從 git 歷史拿回。作者程式的結果（`output/v1_2k/original_code/`）和 E11 用的是 repo 根目錄的 `source-lda/`。
+
 ## E1　原本的 v1：30 個手選 Wikipedia 主題（11-14）
 
 設定：30 個已知主題（信用 6 個）、10 個自由主題、μ 0.7、σ 0.3、ε 0.01、1,000 輪、不刪主題。
@@ -244,3 +246,17 @@ held-out perplexity（越低越好），共 42 組：
 - **照論文方式選出的參數不能用**：信用主題落到政治、一般新聞那一半，AUC 0.33（比隨機的 0.5 還差，等於選反），多輪篩選也救不回來。
 - 目前用的 μ 1、σ 0 在 perplexity 上是最差的一批，是用 ProQuest 信用標籤（AUC）選的，**不是論文的選法**。
 - 論文在 Reuters 有 80 個已知主題，perplexity 能反映先驗是否有幫助；我們只有 1 個已知主題加 1 個自由主題，perplexity 和「能不能分出信用新聞」沒有關係。要怎麼選參數需要和教授討論。
+
+## E11　作者程式第 1 輪挑中的文章接上 FinBERT（11-22）
+
+設定：作者程式（`-K=1 -mu=1 -sigma=0 -I=1000`）第 1 輪（`cascade_native_d17/articles.csv` 的 `round1_credit_share`），信用主題比例 ≥ 0.5 算挑中：1,771 篇裡挑中 928 篇（precision 5.1%、recall 92%，同 E9）。用 `native/load_selection.py` 寫進 `topic_selection`，再跑 `csent.sentiment --save-sentences`（GPU，約 10 分鐘）和 `csent.aggregate`。
+
+| | 文章 | 句子 | 平均分數 |
+|---|---|---|---|
+| FT | 591 | | −0.031 |
+| WSJ | 337 | | −0.035 |
+| 全部 | 928 | 16,643（負面 3,533、中性 10,202、正面 2,908） | −0.033 |
+
+- 分數 =（正面句 − 負面句）/ 總句數，範圍 −1～1，沒有空值。每一句都附上清理時移除的實體與情緒詞（D17 步驟 4）。
+- 彙總（日）：`output/v1_2k/sentiment_D.csv` 共 1,073 列；有文章的天數 FT 339、WSJ 233、ALL 501。FT 樣本只到 2000 年底。
+- 平均一天只有 1～2 篇，日資料很吵（ISSUES I15）。挑中的文章大多是一般商業新聞（I1），這批分數還不能當成信用情緒指標。
