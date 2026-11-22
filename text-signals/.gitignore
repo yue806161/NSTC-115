@@ -1,10 +1,15 @@
-.claude
-articles
+# Local Claude Code settings
+/.claude/
+
+# Crawler output and local article database
+/articles/
+/data/
+/config/sites_cache.json
+
+# Python and tooling
 __pycache__/
-data/
-config/sites_cache.json
-.vscode/
 *.egg-info/
 .coverage
 .pytest_cache/
 htmlcov/
+.vscode/

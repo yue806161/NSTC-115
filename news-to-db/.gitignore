@@ -2,10 +2,10 @@
 __pycache__/
 *.pyc
 
-# Generated databases (regenerate with `python main.py <input.txt>`)
-data
+# Raw ProQuest exports and the generated SQLite (Data/FT, Data/WSJ, Data/sqlite).
+# Data/ is the documented name; Windows checkouts may have it as data/.
+/Data/
+/data/
 
-news
-
-# Raw ProQuest exports + generated DB (capital D for case-sensitive filesystems)
-Data
+# Loose ProQuest exports kept for testing
+/news/
