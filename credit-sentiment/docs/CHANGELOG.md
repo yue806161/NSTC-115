@@ -136,3 +136,4 @@
 | 刪除 Python 版 Source-LDA（`csent/topic/source_lda/`、`selection.py`）、`quick_test.py`、`search_mu_sigma.py`、`cascade_test.py`、`evaluation.pass`、numba | D19：Topic 只用作者程式 |
 | 設定檔的 `topic` 只留 `prior_dir`、`dictionary`、`out_dir` | 其他參數只有 Python 版在用；作者程式的參數寫在 `native/cascade_native.py` |
 | `refference/figure2.png` 改成進 git | README 有用到這張圖 |
+| 從 NSTC-115 移除 text-signals（新聞爬蟲） | 資料來源是 ProQuest（news-to-db），資料已在實驗室電腦，爬蟲用不到；程式留在 git 歷史和原 repo |
