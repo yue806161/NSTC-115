@@ -92,6 +92,7 @@ scripts/                              一次性或實驗用的指令
   fetch_knowledge_sources.py          信用主題的先驗（Wikipedia）
   build_credit_labels.py, quick_test.py, search_mu_sigma.py, cascade_test.py
   run_stage.sh                        實驗室用 tmux 跑某個階段
+native/                               作者原始程式（不刪主題的修改版）和多輪篩選腳本，見 native/README.md
 ```
 
 **SOLID 的對應**：
@@ -107,8 +108,8 @@ scripts/                              一次性或實驗用的指令
 ## 部署（實驗室）
 
 ```bash
-git clone https://github.com/yue806161/credit-sentiment.git
-cd credit-sentiment
+git clone https://github.com/yue806161/NSTC-115-pipeline.git
+cd NSTC-115-pipeline/credit-sentiment
 # config.yaml：source.backend 和 output.backend 改成 mongo
 export MONGODB_URI=mongodb://...
 scripts/run_stage.sh clean --limit 1000 --write

@@ -11,7 +11,7 @@
 | Topic：Credit Risk Prior knowledge → Source-LDA → Generate topic → Select credit-risk related articles | `scripts/fetch_knowledge_sources.py`、`python -m csent.topic.corpus`、`python -m csent.topic.source_lda` |
 | Sentiment：Put the entity, countries, and sentiment words back to original articles → FinBERT | `python -m csent.sentiment`（用原始 full_text，不用清理版） |
 
-原始新聞由 [news-to-db](https://github.com/yue806161/news-to-db) 匯入。本專案**只讀**原始資料，結果寫到另外的地方：
+原始新聞由同一個 repo 的 [news-to-db](../news-to-db/README.md) 匯入。本專案**只讀**原始資料，結果寫到另外的地方：
 - 本地測試：讀 news-to-db 的 SQLite（`mode=ro` 唯讀開啟），結果寫到 `output/` 下的 SQLite
 - 實驗室：讀 MongoDB `FinancialTimes` / `WSJ`（只用 `find`），結果寫到 `credit_*` collection，**必須加 `--write`** 才會真的寫入，否則只印出 dry run
 
@@ -94,11 +94,15 @@ python scripts/cascade_test.py --config config.v1_2k.yaml --rounds 3 --set mu=1.
 - 結果不寫入資料庫，每跑一次在 `<topic.out_dir>/quick_tests.csv` 加一列；μ、σ 搜尋寫在 `mu_sigma_search.csv`，中斷後重跑會跳過已完成的組合。
 - 合格指標（設定檔的 `evaluation.pass`，暫定）：信用主題留下 ≥ 1/1、偏離程度 ≤ 30%、AUC ≥ 0.80、precision ≥ 20%、收斂 ≤ 1%。怎麼訂的見 [docs/DECISIONS.md](docs/DECISIONS.md) D13。
 
+## 用作者原始程式跑 Source-LDA
+
+`native/` 放作者程式（repo 根目錄的 `source-lda/` submodule）不刪主題的修改版，以及多輪篩選、評估、把某一輪結果寫進 `topic_selection` 的腳本。目前第四階段用的就是它第 1 輪挑中的文章。流程見 [native/README.md](native/README.md)。
+
 ## 實驗室（Linux ＋ tmux）
 
 ```bash
-git clone https://github.com/yue806161/credit-sentiment.git    # 放在新資料夾
-cd credit-sentiment
+git clone https://github.com/yue806161/NSTC-115-pipeline.git    # 整合 repo，credit-sentiment 在裡面
+cd NSTC-115-pipeline/credit-sentiment
 # config.yaml：source.backend、output.backend 改成 mongo
 export MONGODB_URI=mongodb://...
 scripts/run_stage.sh clean --limit 1000 --write   # 背景 tmux，log 存在 logs/
