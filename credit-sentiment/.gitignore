@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+
+# Local results and logs
+output/
+logs/
+
+# Reference papers (kept locally, not versioned)
+refference/
+
+# Downloaded resources (LM dictionary, model caches)
+resource/*.csv
+resource/credit_prior/
