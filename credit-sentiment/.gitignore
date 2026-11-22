@@ -6,7 +6,8 @@ output/
 logs/
 
 # Reference papers (kept locally, not versioned)
-refference/
+refference/*
+!refference/figure2.png
 
 # Downloaded resources (LM dictionary, model caches)
 resource/*.csv
