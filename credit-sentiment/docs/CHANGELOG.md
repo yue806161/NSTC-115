@@ -137,3 +137,11 @@
 | 設定檔的 `topic` 只留 `prior_dir`、`dictionary`、`out_dir` | 其他參數只有 Python 版在用；作者程式的參數寫在 `native/cascade_native.py` |
 | `refference/figure2.png` 改成進 git | README 有用到這張圖 |
 | 從 NSTC-115 移除 text-signals（新聞爬蟲） | 資料來源是 ProQuest（news-to-db），資料已在實驗室電腦，爬蟲用不到；程式留在 git 歷史和原 repo |
+
+## 2026-11-23　LDA 只跑一輪，多輪與多主題留作備案（D20、D21）
+
+| 修改 | 原因 |
+|---|---|
+| `native/cascade_native.py` 預設輪數從 3 改成 1；README、native/README 的流程改成只跑一輪 | 教授決定 LDA 只跑一輪，多輪篩選棄用、留作備案（D20） |
+| ISSUES 的 I4、I6 改成「留作備案」，給教授的問題 3、4 劃掉；PLAN 新增「備案」一節 | D20、D21：不增加商業、政治等主題，維持 2 個主題 |
+

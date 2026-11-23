@@ -19,8 +19,8 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | Content | `python -m csent.clean` | 完成：已改成教授的四步驟（D17），v1_2k 已重跑 |
 | Topic：語料 | `python -m csent.topic.corpus` | 完成（已用 D17 的 token 重建） |
 | Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
-| Topic：Source-LDA | 作者程式（`native/cascade_native.py`，D19） | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7；換成教授的前處理後仍一樣，E9） |
-| Topic：挑選文章 | `native/load_selection.py` | 暫用作者程式第 1 輪、門檻 0.5 的 928 篇（E11）；方法確定後再調 |
+| Topic：Source-LDA | 作者程式（`native/cascade_native.py`，只跑一輪，D19、D20） | **進行中**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7；換成教授的前處理後仍一樣，E9） |
+| Topic：挑選文章 | `native/load_selection.py` | 用作者程式第 1 輪（只跑一輪，D20）、門檻 0.5 挑中的 928 篇（E11） |
 | Sentiment | `python -m csent.sentiment` | 完成：已用第 1 輪挑中的 928 篇跑過（E11） |
 | 彙總 | `python -m csent.aggregate` | 完成：已輸出 `sentiment_D.csv`（頻率待確認） |
 | 實驗室部署 | `scripts/run_stage.sh` | 還沒做 |
@@ -42,14 +42,19 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | 問題 | 說明 |
 |---|---|
 | 2 個主題的結果是否符合預期 | 信用主題目前等於「商業新聞」。教授的原意如果是「信用 vs 非信用」，需要確認這樣的結果能不能用 |
-| 多輪篩選要不要採用 | 同樣的 2 主題模型重複跑在上一輪挑中的文章上（E8、E9）：λ 固定 1、跑 3 輪時 precision 約 14～16%（隨機 2.9%）、recall 約 33%，信用主題的用詞也變成 debt、credit、bond、rating。不是論文的做法，要教授同意；輪數和每輪門檻也要定 |
-| 增加一個商業新聞的主題 | 改成 3 個主題（信用、商業、其他），讓商業新聞有地方去。違反 2 主題的設計（D16），還沒測試 |
 | 能不能讓信用主題更貼近先驗 | 在論文範圍內能調的只有 μ、σ、α（E7 已試，AUC 最高 0.77）。要更強的先驗（例如固定先驗份量）就不符合論文 |
 | 語料要不要先篩選 | 如果語料先限縮在財經類，「商業 vs 其他」的切法就不會發生，信用主題才有機會對到信用內容 |
 | 挑選門檻 | 暫定 0.5，要依教授的定義決定 |
 | μ、σ 怎麼選 | 照論文用 perplexity 選會讓信用主題失效（E10）；能不能改用 μ 1、σ 0 |
 | NER 工具 | 用 Stanza（Stanford NLP 的 Python 版），不是 Java 版 Stanford NER（D17） |
 
+
+## 備案（目前不用）
+
+| 方法 | 說明 |
+|---|---|
+| 多輪篩選（D20） | 同樣的 2 主題模型重複跑在上一輪挑中的文章上（E8、E9）：跑 3 輪時 precision 約 13～16%（隨機 2.9%）、recall 約 31～33%，信用主題的用詞變成 debt、credit、bond、rating。不是論文的做法，目前 LDA 只跑一輪。`native/cascade_native.py` 第三個參數給輪數就能再跑 |
+| 增加商業、政治等主題（D21） | 改成 3 個以上的主題（例如信用、商業、政治、其他），讓商業新聞不要都被信用主題吸走。違反 2 主題的設計（D16），還沒測試 |
 
 ## 待教授確認
 
