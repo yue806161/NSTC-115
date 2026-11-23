@@ -137,7 +137,7 @@
 ## D20　LDA 只跑一輪，多輪篩選留作備案（教授）
 
 - **決定**：Topic 階段的作者程式只跑一輪（2 個主題、λ 固定 1、門檻 0.5），第 1 輪挑中的文章直接進 Sentiment。多輪篩選（每輪挑中的文章再跑一次，ISSUES I4、I6）棄用，不放進正式流程。
-- **留作備案**：`native/cascade_native.py` 仍可用第三個參數指定輪數（預設改成 1），`eval_native.py` 也照樣能評估多輪結果。以前的 3 輪結果（E8、E9、`output/v1_2k/original_code/cascade_native_d17/`、`output/full_run_2026-11-23/native/cascade/`）保留，之後要再用時可以參考。
+- **留作備案**：`native/cascade_native.py` 仍可用第三個參數指定輪數（預設改成 1），`eval_native.py` 也照樣能評估多輪結果。以前的 3 輪結果（E8、E9、`output/v1_2k/original_code/cascade_native_d17/`、`output/s1-4_2026-11-23_v0.6.0_2k/native/cascade/`）保留，之後要再用時可以參考。
 - **原因**：教授回覆 2026-11-22 提出的兩個方向（ISSUES I1）：LDA 只做一次。多輪本來就不是論文的做法（I6）；第四階段也已經是用第 1 輪的結果（E11）。
 - **影響**：I4、I6 改成「留作備案」，不用再問教授輪數和每輪門檻。
 
