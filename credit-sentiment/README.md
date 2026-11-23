@@ -47,6 +47,17 @@ python -m spacy download en_core_web_sm
 | `config.yaml` | 全部文章 | `output/results_test.db`、`output/topic/` |
 | `config.v1_2k.yaml` | 約 2,000 篇（論文的規模），開發和實驗都用這個 | `output/v1_2k/` |
 
+### 每次執行的資料夾
+
+從頭跑一次 pipeline 時，結果放在 `output/` 底下自己的資料夾，資料夾裡放一份 `config.yaml`。命名規則是 `s<階段>_<日期>_v<版本>_<篇數>`，例如 `s1-4_2026-11-23_v0.7.1_10k`：
+
+- 階段：s1 Text（news-to-db）、s2 Content（清理）、s3 Topic（Source-LDA）、s4 Sentiment（FinBERT ＋ 彙整），寫實際跑了哪幾段，例如 `s3-4`
+- 日期：開始跑的那天
+- 版本：程式版本，見 [docs/CHANGELOG.md](docs/CHANGELOG.md) 開頭的版本表
+- 篇數：抽樣寫 `2k`、`10k`，整個資料集寫 `all`
+
+`v1_2k/` 是訂這個規則之前的開發用資料夾，`config.v1_2k.yaml` 仍指向它。
+
 相對路徑以設定檔所在資料夾為準。標示 **PROVISIONAL / TBD** 的項目要等信用情緒論文或教授確認（見 [docs/PLAN.md](docs/PLAN.md)）。
 
 ## 執行
