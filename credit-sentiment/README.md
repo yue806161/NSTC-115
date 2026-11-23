@@ -67,7 +67,7 @@ python scripts/fetch_knowledge_sources.py      # 信用主題的先驗（23 篇 
 python -m csent.topic.corpus                   # BoW 語料 → <topic.out_dir>
 # Topic：用作者的 Source-LDA 程式挑信用文章，寫進 topic_selection（見 native/README.md）
 python native/export_orig.py <資料夾>
-python native/cascade_native.py <資料夾> <結果資料夾> 1
+python native/cascade_native.py <資料夾> <結果資料夾>          # 只跑一輪（D20）
 python native/eval_native.py <結果資料夾>
 python native/load_selection.py <結果資料夾> --round 1
 python -m csent.sentiment --save-sentences     # spaCy 斷句 + FinBERT → sentiment_articles（及 sentiment_sentences）
@@ -82,7 +82,7 @@ python -m csent.aggregate                      # 彙總 → <output.csv_dir>/sen
 
 ```bash
 python scripts/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../news-to-db/data --newsdb ../news-to-db   # 一次就好
-python native/cascade_native.py <資料夾> <結果資料夾> 3     # 多輪篩選：每輪挑中的文章再跑一次
+python native/cascade_native.py <資料夾> <結果資料夾> 3     # 備案：多輪篩選，每輪挑中的文章再跑一次（D20 不採用）
 python native/eval_native.py <結果資料夾>                   # 每輪的 AUC、precision、recall 和主題用詞
 ```
 

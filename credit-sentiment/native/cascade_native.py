@@ -1,10 +1,12 @@
-"""Multi-round (cascade) run of the authors' original Source-LDA program.
+"""Run the authors' original Source-LDA program, one round by default.
 
 Each round runs src_lda_noprune.exe (-K=1 -mu=1 -sigma=0, 1,000 iterations,
-native output, no -raw) on the articles kept by the previous round; articles
-whose credit_risk share in theta.dat is >= THRESHOLD go on to the next round.
+native output, no -raw); articles whose credit_risk share in theta.dat is
+>= THRESHOLD are kept. The pipeline uses a single round (DECISIONS D20).
+Passing rounds > 1 is kept as a fallback (multi-round cascade): each further
+round reruns the program on the articles kept by the previous round.
 
-    python native/cascade_native.py <data dir from export_orig.py> <output dir> [rounds]
+    python native/cascade_native.py <data dir from export_orig.py> <output dir> [rounds, default 1]
 """
 import os
 import shutil
@@ -31,7 +33,7 @@ def credit_share(line: str) -> float:
 
 def main() -> None:
     data, out = Path(sys.argv[1]), Path(sys.argv[2])
-    rounds = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+    rounds = int(sys.argv[3]) if len(sys.argv) > 3 else 1
     env = dict(os.environ, PATH=MINGW + os.pathsep + os.environ["PATH"]) if MINGW else None
     docs = (data / "input.dat").read_text(encoding="utf-8").splitlines()
     ids = (data / "ids.txt").read_text(encoding="utf-8").splitlines()
