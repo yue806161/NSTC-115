@@ -127,6 +127,12 @@ def parse_record(record_text: str) -> dict:
             result.setdefault("title", block.strip())
         # Anything else unrecognized is ignored (none observed in practice).
 
+    # The export sometimes breaks the id and the URL with a space
+    # ("248 783254", ".../docview/2 48241945/..."); neither ever contains one.
+    for key in ("proquest_id", "document_url", "docview_url"):
+        if key in result:
+            result[key] = re.sub(r"\s+", "", result[key])
+
     # Normalize a few scalar types.
     if "publication_year" in result:
         try:
