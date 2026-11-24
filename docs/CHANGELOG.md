@@ -160,3 +160,16 @@
 | `native/cascade_native.py` 預設輪數從 3 改成 1；README、native/README 的流程改成只跑一輪 | 教授決定 LDA 只跑一輪，多輪篩選棄用、留作備案（D20） |
 | ISSUES 的 I4、I6 改成「留作備案」，給教授的問題 3、4 劃掉；PLAN 新增「備案」一節 | D20、D21：不增加商業、政治等主題，維持 2 個主題 |
 
+
+## 2026-11-24　整理 repo 的資料夾（結果不變）
+
+| 修改 | 原因 |
+|---|---|
+| `refference/` 改名成 `reference/`，論文筆記 `CLAUDE.md` 改名成 `NOTES.md` | 修正拼字；檔名要看得出內容 |
+| `docs/` 從 `credit-sentiment/` 搬到 repo 根目錄，文件索引移到根目錄 README | PLAN、ISSUES 等是整個計劃的文件 |
+| 根目錄新增 `reports/`（不進 git） | 給教授的進度報告集中放，檔名開頭是日期 |
+| news-to-db 的本機資料夾 `data/` 改成 `Data/`，`news/` 的測試檔搬到 `Data/test/` | 程式和 README 都寫 `Data/`，Linux 分大小寫會找不到 |
+| `native/export_orig.py`、`eval_native.py` 加 `--config` | 原本寫死讀 `config.v1_2k.yaml`，每個執行資料夾都要複製 `run_native_with_config.py` 包一層 |
+| `scripts/build_credit_labels.py`、`fetch_knowledge_sources.py` 搬到 `native/` | 只有 Topic 階段用到，和其他 Topic 腳本放一起 |
+| 兩份 `environment.yml` 合併成根目錄一份 | news-to-db 那份是 credit-sentiment 的子集，安裝要兩步 |
+| `output/v1_2k` 改名 `s2-4_2026-11-22_v0.5.0_2k`，`output/full_2026-11-23` 改名 `s2-4_2026-11-23_v0.7.1_all` | 照執行資料夾的命名規則 |
