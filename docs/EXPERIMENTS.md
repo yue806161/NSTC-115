@@ -1,8 +1,8 @@
 # 實驗紀錄
 
-所有實驗都用 `config.v1_2k.yaml` 的語料：1,956 篇（`clean --sample-rate 0.0115`，論文 Reuters 實驗的規模）。依時間排序。
+所有實驗都用 `config.v1_2k.yaml`（2026-11-24 改名為 `config.2k.yaml`）的語料：1,956 篇（`clean --sample-rate 0.0115`，論文 Reuters 實驗的規模）。依時間排序。
 
-E1～E10 用的是自己寫的 Python 版 Source-LDA（numba），已於 2026-11-23 刪除（DECISIONS D19），要重現得從 git 歷史拿回。作者程式的結果（`output/s2-4_2026-11-22_v0.5.0_2k/original_code/`）和 E11 用的是 repo 根目錄的 `source-lda/`。
+E1～E10 用的是自己寫的 Python 版 Source-LDA（numba），已於 2026-11-23 刪除（DECISIONS D19），要重現得從 git 歷史拿回。作者程式的結果（`original_code/`（在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 裡））和 E11 用的是 repo 根目錄的 `source-lda/`。
 
 ## E1　原本的 v1：30 個手選 Wikipedia 主題（11-14）
 
@@ -183,7 +183,7 @@ quick 模式比較：
 
 ## E9　D17 前處理（Stanza）後重跑 E7、E8（11-21）
 
-清理改成教授的四步驟（D17）、FT 版權句不刪（D18）後，重建語料（1,956 篇，詞典 5,058 詞，舊的 5,072 詞），用和 E7、E8 相同的設定重跑。日誌：`output/s2-4_2026-11-22_v0.5.0_2k/e9_d17.log`。信用主題佔的詞是用信用主題的詞數 ÷ 約 27.3 萬個訓練詞估算的。
+清理改成教授的四步驟（D17）、FT 版權句不刪（D18）後，重建語料（1,956 篇，詞典 5,058 詞，舊的 5,072 詞），用和 E7、E8 相同的設定重跑。日誌：`e9_d17.log`（在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 裡）。信用主題佔的詞是用信用主題的詞數 ÷ 約 27.3 萬個訓練詞估算的。
 
 **E7 的設定**
 
@@ -215,7 +215,7 @@ quick 模式比較：
 
 ## E10　照論文方式搜尋 μ、σ（2 主題、D17 語料，11-22）
 
-做法（論文 Section IV-C）：留出 10% 文章（185 篇），其餘 1,771 篇訓練 1,000 輪，算留出文章的 held-out perplexity，找局部最小。`scripts/search_mu_sigma.py`，結果 `output/s2-4_2026-11-22_v0.5.0_2k/topic/mu_sigma_search.csv`（舊設定 E3 的結果改名為 `mu_sigma_search.e3_old_design.csv`），日誌 `output/s2-4_2026-11-22_v0.5.0_2k/search_e10.log`、`e10_check.log`、`e10_cascade.log`。
+做法（論文 Section IV-C）：留出 10% 文章（185 篇），其餘 1,771 篇訓練 1,000 輪，算留出文章的 held-out perplexity，找局部最小。`scripts/search_mu_sigma.py`，結果 `topic/mu_sigma_search.csv`（在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 裡）（舊設定 E3 的結果改名為 `mu_sigma_search.e3_old_design.csv`），日誌 `search_e10.log`（在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 裡）、`e10_check.log`、`e10_cascade.log`。
 
 held-out perplexity（越低越好），共 42 組：
 
@@ -258,5 +258,5 @@ held-out perplexity（越低越好），共 42 組：
 | 全部 | 928 | 16,643（負面 3,533、中性 10,202、正面 2,908） | −0.033 |
 
 - 分數 =（正面句 − 負面句）/ 總句數，範圍 −1～1，沒有空值。每一句都附上清理時移除的實體與情緒詞（D17 步驟 4）。
-- 彙總（日）：`output/s2-4_2026-11-22_v0.5.0_2k/sentiment_D.csv` 共 1,073 列；有文章的天數 FT 339、WSJ 233、ALL 501。FT 樣本只到 2000 年底。
+- 彙總（日）：`sentiment_D.csv`（在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 裡） 共 1,073 列；有文章的天數 FT 339、WSJ 233、ALL 501。FT 樣本只到 2000 年底。
 - 平均一天只有 1～2 篇，日資料很吵（ISSUES I15）。挑中的文章大多是一般商業新聞（I1），這批分數還不能當成信用情緒指標。

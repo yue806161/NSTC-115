@@ -38,7 +38,7 @@ python -m spacy download en_core_web_sm
 | 設定檔 | 用途 | 結果存放 |
 |---|---|---|
 | `config.yaml` | 全部文章 | `output/results_test.db`、`output/topic/` |
-| `config.v1_2k.yaml` | 約 2,000 篇（論文的規模），開發和實驗都用這個 | `output/s2-4_2026-11-22_v0.5.0_2k/` |
+| `config.2k.yaml` | 約 2,000 篇（論文的規模，`clean --sample-rate 0.0115`），開發和實驗都用這個 | `output/s2-4_2026-11-24_v0.7.1_2k/` |
 
 ### 每次執行的資料夾
 
@@ -49,7 +49,7 @@ python -m spacy download en_core_web_sm
 - 版本：程式版本，見 [docs/CHANGELOG.md](../docs/CHANGELOG.md) 開頭的版本表
 - 篇數：抽樣寫 `2k`、`10k`，整個資料集寫 `all`
 
-`s2-4_2026-11-22_v0.5.0_2k/` 是訂這個規則之前的開發用資料夾（原名 `v1_2k/`，2026-11-24 改名），`config.v1_2k.yaml` 指向它。
+`config.2k.yaml` 原名 `config.v1_2k.yaml`（2026-11-24 改名），指向最新的 2k 執行資料夾。舊版本的試跑資料打包在 `output/archive/`（見裡面的 README）。
 
 相對路徑以設定檔所在資料夾為準。標示 **PROVISIONAL / TBD** 的項目要等信用情緒論文或教授確認（見 [docs/PLAN.md](../docs/PLAN.md)）。
 
@@ -85,7 +85,7 @@ python -m csent.aggregate                      # 彙總 → <output.csv_dir>/sen
 ## 實驗工具
 
 ```bash
-python native/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../news-to-db/Data --newsdb ../news-to-db   # 一次就好
+python native/build_credit_labels.py --config config.2k.yaml --raw-dir ../news-to-db/Data --newsdb ../news-to-db   # 一次就好
 python native/cascade_native.py <資料夾> <結果資料夾> 3     # 備案：多輪篩選，每輪挑中的文章再跑一次（D20 不採用）
 python native/eval_native.py <結果資料夾>                   # 每輪的 AUC、precision、recall 和主題用詞
 ```

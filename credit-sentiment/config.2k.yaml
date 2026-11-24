@@ -1,11 +1,12 @@
-# EXPERIMENT: v1 (paper) settings on ~2,000 articles, the size of the
-# paper's Reuters experiment. Results in output/s2-4_2026-11-22_v0.5.0_2k/.
+# ~2,000-article sample (clean --sample-rate 0.0115), the size of the paper's
+# Reuters experiment; used for development and test runs. Results go to the
+# latest 2k run folder, output/s2-4_2026-11-24_v0.7.1_2k/ (renamed from config.v1_2k.yaml 2026-11-24).
 # Relative paths are resolved against this file's folder.
 # Items marked "TBD" depend on the paper behind Figure 2 and must not be guessed.
 
 source:
   backend: sqlite                 # sqlite (local test) | mongo (lab machine)
-  sqlite_path: ../news-to-db/Data/sqlite/sample.db   # opened read-only
+  sqlite_path: ../news-to-db/Data/sqlite/full_run_2026-11-23.db   # opened read-only
   mongo_uri: null                 # null -> $MONGODB_URI, else mongodb://localhost:27017
   mongo_db: 115_Text_Project
   mongo_collections:              # source label -> collection (read-only)
@@ -14,10 +15,10 @@ source:
 
 output:
   backend: sqlite                 # sqlite | mongo
-  sqlite_path: output/s2-4_2026-11-22_v0.5.0_2k/results.db
+  sqlite_path: output/s2-4_2026-11-24_v0.7.1_2k/results.db
   mongo_db: 115_Text_Project
   mongo_prefix: credit_           # results go to credit_<table>; needs --write
-  csv_dir: output/s2-4_2026-11-22_v0.5.0_2k
+  csv_dir: output/s2-4_2026-11-24_v0.7.1_2k
 
 filters:
   exclude_sections: []            # TBD: sections to drop before cleaning
@@ -53,7 +54,7 @@ topic:
     no_below: 5
     no_above: 0.5
     keep_n: 100000
-  out_dir: output/s2-4_2026-11-22_v0.5.0_2k/topic
+  out_dir: output/s2-4_2026-11-24_v0.7.1_2k/topic
 
 evaluation:
   # Used only by the evaluation scripts, never by the pipeline itself.

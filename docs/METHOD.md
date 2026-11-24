@@ -53,7 +53,7 @@
 目前只有 1 個信用主題（D16）：23 篇信用相關的 Wikipedia 條目合成一篇文本，清單在 `native/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`。
 
 ```bash
-python native/fetch_knowledge_sources.py --config config.v1_2k.yaml   # → <topic.prior_dir>/credit/credit_risk.txt
+python native/fetch_knowledge_sources.py --config config.2k.yaml   # → <topic.prior_dir>/credit/credit_risk.txt
 ```
 
 先前試過的 150 個 ProQuest 標籤主題（D10～D12、D15）已依 D16 刪除，紀錄保留在 DECISIONS、EXPERIMENTS E5～E6。

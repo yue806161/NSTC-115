@@ -9,7 +9,7 @@ the related Wikipedia articles below joined into one text:
 Every .txt in the folder is loaded as a known topic; files no longer
 expected are reported (not deleted).
 
-    python native/fetch_knowledge_sources.py --config config.v1_2k.yaml
+    python native/fetch_knowledge_sources.py --config config.2k.yaml
 """
 from __future__ import annotations
 

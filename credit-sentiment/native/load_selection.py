@@ -1,7 +1,7 @@
 """Put one round of a cascade_native.py run into topic_selection, so that the
 sentiment and aggregate stages score the articles the authors' program kept.
 
-    python native/load_selection.py <cascade output dir> --round 1 --config config.v1_2k.yaml
+    python native/load_selection.py <cascade output dir> --round 1 --config config.2k.yaml
 
 Reads <cascade output dir>/articles.csv (from eval_native.py). An article is
 selected when its credit share in that round is >= --threshold. Rows already

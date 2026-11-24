@@ -20,17 +20,17 @@
 先編譯作者程式（見 [source-lda/README.md](../../source-lda/README.md)），再：
 
 ```bash
-D=output/s2-4_2026-11-22_v0.5.0_2k/original_code
-python native/export_orig.py $D/data_d17 --config config.v1_2k.yaml
-python native/cascade_native.py $D/data_d17 $D/cascade_native_d17
-python native/eval_native.py $D/cascade_native_d17 --config config.v1_2k.yaml
-python native/load_selection.py $D/cascade_native_d17 --round 1 --config config.v1_2k.yaml
-python -m csent.sentiment --config config.v1_2k.yaml --save-sentences
-python -m csent.aggregate --config config.v1_2k.yaml
+D=output/s2-4_2026-11-24_v0.7.1_2k
+python native/export_orig.py $D/native/data --config config.2k.yaml
+python native/cascade_native.py $D/native/data $D/native/cascade
+python native/eval_native.py $D/native/cascade --config config.2k.yaml
+python native/load_selection.py $D/native/cascade --round 1 --config config.2k.yaml
+python -m csent.sentiment --config config.2k.yaml --save-sentences
+python -m csent.aggregate --config config.2k.yaml
 ```
 
-- `export_orig.py`、`eval_native.py`、`load_selection.py` 用 `--config` 指定設定檔，沒給時讀 `config.yaml`。2026-11-24 以前前兩支寫死讀 `config.v1_2k.yaml`，所以舊的執行資料夾裡有 `run_native_with_config.py` 包一層。
+- `export_orig.py`、`eval_native.py`、`load_selection.py` 用 `--config` 指定設定檔，沒給時讀 `config.yaml`。2026-11-24 以前前兩支寫死讀 `config.v1_2k.yaml`（現在的 `config.2k.yaml`），所以舊的執行資料夾裡有 `run_native_with_config.py` 包一層。
 - `eval_native.py` 需要 `<topic.out_dir>/credit_labels.csv`（`native/build_credit_labels.py` 產生）。
 - `load_selection.py` 會把 `topic_selection` 換成這一輪的結果，不在這次執行裡的舊資料列會刪掉。輸出到 MongoDB 時要加 `--write`。
 - Windows 上 `cascade_native.py` 會把 `D:\Program\msys64\mingw64\bin` 加進 PATH，否則 exe 存檔時會 bad_alloc；位置不同就設 `MINGW_BIN`。
-- 結果放在 `output/`（不進 git）。目前第四階段用的是第 1 輪挑中的 928 篇。2026-11-22 的三輪結果（多輪篩選，現在是備案）見 `output/s2-4_2026-11-22_v0.5.0_2k/original_code/cascade_native_d17/README.md`。
+- 結果放在 `output/`（不進 git）。2026-11-22 的三輪結果（多輪篩選，現在是備案）在 `output/archive/s2-4_2026-11-22_v0.5.0_2k.zip` 的 `original_code/cascade_native_d17/`。
