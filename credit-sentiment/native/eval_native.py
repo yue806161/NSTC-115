@@ -1,6 +1,6 @@
 """Summarise a cascade_native.py run (native theta.dat / phi.dat) into CSVs.
 
-    python eval_native.py <cascade output dir>
+    python native/eval_native.py <cascade output dir> [--config config.yaml]
 
 Writes into that dir:
   topic_words.csv  round, topic, token share, top-20 words with probability
@@ -9,6 +9,7 @@ Writes into that dir:
                    round, ProQuest credit tag
 and copies each round's phi.dat to phi/.
 """
+import argparse
 import csv
 import shutil
 import sqlite3
@@ -35,8 +36,12 @@ def theta_shares(path: Path) -> list[float]:
 
 
 def main() -> None:
-    base = Path(sys.argv[1])
-    cfg = load_config(str(ROOT / "config.v1_2k.yaml"))
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("run_dir", type=Path, help="cascade_native.py output dir")
+    ap.add_argument("--config", default=None, help="Path to config.yaml (default: credit-sentiment/config.yaml)")
+    args = ap.parse_args()
+    base = args.run_dir
+    cfg = load_config(args.config)
     labels = read_labels(cfg.path(cfg["topic"]["out_dir"]))
     n_tagged = None
     rounds = sorted(int(p.name[1:]) for p in base.glob("r[0-9]*"))

@@ -80,7 +80,7 @@ python -m csent.aggregate                      # 彙總 → <output.csv_dir>/sen
 
 - `clean` 找不到 LM 詞表時會停止。只在本地測試時可以加 `--skip-lm`。
 - `--sample-rate` 依文章 id 的雜湊值固定抽樣，每次都是同一批文章。不加就處理全部。
-- Topic 階段的作者程式要先編譯（[source-lda/README.md](../source-lda/README.md)）。`export_orig.py`、`eval_native.py` 目前固定讀 `config.v1_2k.yaml`；`load_selection.py` 用 `--config` 指定。
+- Topic 階段的作者程式要先編譯（[source-lda/README.md](../source-lda/README.md)）。`native/` 的腳本都用 `--config` 指定設定檔。
 
 ## 實驗工具
 

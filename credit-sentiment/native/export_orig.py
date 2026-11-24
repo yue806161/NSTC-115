@@ -1,9 +1,10 @@
 """Export our BoW corpus and credit prior to the authors' input format.
 
-    python native/export_orig.py <output dir>
+    python native/export_orig.py <output dir> [--config config.yaml]
 
 Writes input.dat (one article per line), ks.dat (knowledge source) and ids.txt.
 """
+import argparse
 import sys
 from pathlib import Path
 import numpy as np
@@ -13,8 +14,12 @@ from csent.evaluation.splits import heldout_split
 from csent.topic.corpus import load_corpus
 from csent.topic.knowledge import load_sources, news_tokenizer
 def main():
-    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); setup_logging()
-    cfg = load_config(str(ROOT / "config.v1_2k.yaml")); t = cfg["topic"]
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("out_dir", type=Path)
+    ap.add_argument("--config", default=None, help="Path to config.yaml (default: credit-sentiment/config.yaml)")
+    args = ap.parse_args()
+    out = args.out_dir; out.mkdir(parents=True, exist_ok=True); setup_logging()
+    cfg = load_config(args.config); t = cfg["topic"]
     corpus, _ = heldout_split(load_corpus(cfg.path(t["out_dir"])))
     d = corpus.dictionary
     with open(out / "input.dat", "w", encoding="utf-8", newline="\n") as f:
