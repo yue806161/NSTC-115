@@ -56,7 +56,7 @@ Topic 階段要先編譯作者程式（需要 GSL、C++11），見 [source-lda/R
 
 | 環境 | 用在 | 建立方式 |
 |---|---|---|
-| `NSTC-115-text-project` | news-to-db、credit-sentiment | `mamba env create -f news-to-db/environment.yml`，再 `mamba env update -n NSTC-115-text-project -f credit-sentiment/environment.yml` |
+| `NSTC-115-text-project` | news-to-db、credit-sentiment | 在 repo 根目錄 `mamba env create -f environment.yml`，再 `python -m spacy download en_core_web_sm` |
 
 本地 Windows 的 credit-sentiment 環境叫 `NSTC-115-2`。
 

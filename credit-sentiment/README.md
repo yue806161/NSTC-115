@@ -21,10 +21,10 @@
 
 ## 環境
 
-沿用 news-to-db 的環境，再加 NLP 套件：
+和 news-to-db 共用一個環境，定義在 repo 根目錄的 [environment.yml](../environment.yml)：
 
 ```bash
-mamba env update -n NSTC-115-text-project -f environment.yml
+mamba env create -f ../environment.yml        # 已有環境就改用 mamba env update -n <環境名稱> -f ../environment.yml
 python -m spacy download en_core_web_sm
 ```
 
