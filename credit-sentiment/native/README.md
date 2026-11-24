@@ -20,7 +20,7 @@
 先編譯作者程式（見 [source-lda/README.md](../../source-lda/README.md)），再：
 
 ```bash
-D=output/v1_2k/original_code
+D=output/s2-4_2026-11-22_v0.5.0_2k/original_code
 python native/export_orig.py $D/data_d17 --config config.v1_2k.yaml
 python native/cascade_native.py $D/data_d17 $D/cascade_native_d17
 python native/eval_native.py $D/cascade_native_d17 --config config.v1_2k.yaml
@@ -33,4 +33,4 @@ python -m csent.aggregate --config config.v1_2k.yaml
 - `eval_native.py` 需要 `<topic.out_dir>/credit_labels.csv`（`native/build_credit_labels.py` 產生）。
 - `load_selection.py` 會把 `topic_selection` 換成這一輪的結果，不在這次執行裡的舊資料列會刪掉。輸出到 MongoDB 時要加 `--write`。
 - Windows 上 `cascade_native.py` 會把 `D:\Program\msys64\mingw64\bin` 加進 PATH，否則 exe 存檔時會 bad_alloc；位置不同就設 `MINGW_BIN`。
-- 結果放在 `output/`（不進 git）。目前第四階段用的是第 1 輪挑中的 928 篇。2026-11-22 的三輪結果（多輪篩選，現在是備案）見 `output/v1_2k/original_code/cascade_native_d17/README.md`。
+- 結果放在 `output/`（不進 git）。目前第四階段用的是第 1 輪挑中的 928 篇。2026-11-22 的三輪結果（多輪篩選，現在是備案）見 `output/s2-4_2026-11-22_v0.5.0_2k/original_code/cascade_native_d17/README.md`。

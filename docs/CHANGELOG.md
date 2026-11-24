@@ -131,7 +131,7 @@
 | v1_2k 的 `clean_tokens` 用 D17 前處理重跑，舊的備份成 `results.before_d17.db` | D17 換了 NER 和詞形還原 |
 | FT 結尾的版權句不另外刪除 | 使用者決定（D18） |
 | 用新 token 重建語料，重跑 E7、E8 的設定 | 結果見 EXPERIMENTS E9 |
-| 作者原始程式的 3 輪篩選用新語料重跑（`output/v1_2k/original_code/cascade_native_d17/`），新增 `cascade_native.py`、`eval_native.py`；舊的 spaCy 版輸出移到資源回收筒 | 給教授的 phi.dat 要跟上新的前處理；只保留最新版本 |
+| 作者原始程式的 3 輪篩選用新語料重跑（`output/s2-4_2026-11-22_v0.5.0_2k/original_code/cascade_native_d17/`），新增 `cascade_native.py`、`eval_native.py`；舊的 spaCy 版輸出移到資源回收筒 | 給教授的 phi.dat 要跟上新的前處理；只保留最新版本 |
 | 照論文方式在 2 主題設定下搜尋 μ、σ（42 組），舊設定的結果改名為 `mu_sigma_search.e3_old_design.csv` | D8；結果見 EXPERIMENTS E10 |
 | ISSUES、PLAN 補上 E9、E10、Stanza 的問題與要問教授的事 | 回報教授前整理 |
 

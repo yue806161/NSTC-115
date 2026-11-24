@@ -38,7 +38,7 @@ python -m spacy download en_core_web_sm
 | 設定檔 | 用途 | 結果存放 |
 |---|---|---|
 | `config.yaml` | 全部文章 | `output/results_test.db`、`output/topic/` |
-| `config.v1_2k.yaml` | 約 2,000 篇（論文的規模），開發和實驗都用這個 | `output/v1_2k/` |
+| `config.v1_2k.yaml` | 約 2,000 篇（論文的規模），開發和實驗都用這個 | `output/s2-4_2026-11-22_v0.5.0_2k/` |
 
 ### 每次執行的資料夾
 
@@ -49,7 +49,7 @@ python -m spacy download en_core_web_sm
 - 版本：程式版本，見 [docs/CHANGELOG.md](../docs/CHANGELOG.md) 開頭的版本表
 - 篇數：抽樣寫 `2k`、`10k`，整個資料集寫 `all`
 
-`v1_2k/` 是訂這個規則之前的開發用資料夾，`config.v1_2k.yaml` 仍指向它。
+`s2-4_2026-11-22_v0.5.0_2k/` 是訂這個規則之前的開發用資料夾（原名 `v1_2k/`，2026-11-24 改名），`config.v1_2k.yaml` 指向它。
 
 相對路徑以設定檔所在資料夾為準。標示 **PROVISIONAL / TBD** 的項目要等信用情緒論文或教授確認（見 [docs/PLAN.md](../docs/PLAN.md)）。
 

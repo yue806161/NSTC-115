@@ -1,5 +1,5 @@
 # EXPERIMENT: v1 (paper) settings on ~2,000 articles, the size of the
-# paper's Reuters experiment. Results in output/v1_2k/.
+# paper's Reuters experiment. Results in output/s2-4_2026-11-22_v0.5.0_2k/.
 # Relative paths are resolved against this file's folder.
 # Items marked "TBD" depend on the paper behind Figure 2 and must not be guessed.
 
@@ -14,10 +14,10 @@ source:
 
 output:
   backend: sqlite                 # sqlite | mongo
-  sqlite_path: output/v1_2k/results.db
+  sqlite_path: output/s2-4_2026-11-22_v0.5.0_2k/results.db
   mongo_db: 115_Text_Project
   mongo_prefix: credit_           # results go to credit_<table>; needs --write
-  csv_dir: output/v1_2k
+  csv_dir: output/s2-4_2026-11-22_v0.5.0_2k
 
 filters:
   exclude_sections: []            # TBD: sections to drop before cleaning
@@ -53,7 +53,7 @@ topic:
     no_below: 5
     no_above: 0.5
     keep_n: 100000
-  out_dir: output/v1_2k/topic
+  out_dir: output/s2-4_2026-11-22_v0.5.0_2k/topic
 
 evaluation:
   # Used only by the evaluation scripts, never by the pipeline itself.
