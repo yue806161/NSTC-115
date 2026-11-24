@@ -187,7 +187,7 @@
 **先驗文本用 Wikipedia 是暫定的**　`依據` `P1` `待確認`
 
 - 流程圖只寫「Credit Risk Prior knowledge」，沒說用什麼文本。
-- 目前照 Source-LDA 論文的做法，用 23 篇信用相關的 Wikipedia 條目合成一篇（`scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`）。
+- 目前照 Source-LDA 論文的做法，用 23 篇信用相關的 Wikipedia 條目合成一篇（`native/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`）。
 - 先驗放什麼文本，就等於怎麼定義信用風險。
 - 替代來源：信評機構方法論、Basel 文件、教科書。
 

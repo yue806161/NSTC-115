@@ -8,6 +8,8 @@
 
 | 腳本 | 用途 |
 |---|---|
+| `fetch_knowledge_sources.py` | 下載信用主題的先驗（23 篇 Wikipedia 條目合成一篇），一次就好 |
+| `build_credit_labels.py` | 依 ProQuest 主題標籤產生 `<topic.out_dir>/credit_labels.csv`，給 `eval_native.py` 評估用 |
 | `export_orig.py` | 把我們的語料和信用先驗轉成作者程式的輸入格式（input.dat 一篇一行、ks.dat 信用先驗、ids.txt 文章 id）。先用 held-out 切分拿掉約 10% 文章 |
 | `cascade_native.py` | 執行作者程式，預設跑一輪（D20）。第三個參數給輪數可以跑多輪（每輪挑中的文章進下一輪），多輪目前只是備案 |
 | `eval_native.py` | 把原生輸出整理成 `topic_words.csv`、`articles.csv`，對照 ProQuest 信用標籤算 AUC、precision、recall，並把每輪的 phi.dat 複製到 `phi/` |
@@ -28,7 +30,7 @@ python -m csent.aggregate --config config.v1_2k.yaml
 ```
 
 - `export_orig.py`、`eval_native.py`、`load_selection.py` 用 `--config` 指定設定檔，沒給時讀 `config.yaml`。2026-11-24 以前前兩支寫死讀 `config.v1_2k.yaml`，所以舊的執行資料夾裡有 `run_native_with_config.py` 包一層。
-- `eval_native.py` 需要 `<topic.out_dir>/credit_labels.csv`（`scripts/build_credit_labels.py` 產生）。
+- `eval_native.py` 需要 `<topic.out_dir>/credit_labels.csv`（`native/build_credit_labels.py` 產生）。
 - `load_selection.py` 會把 `topic_selection` 換成這一輪的結果，不在這次執行裡的舊資料列會刪掉。輸出到 MongoDB 時要加 `--write`。
 - Windows 上 `cascade_native.py` 會把 `D:\Program\msys64\mingw64\bin` 加進 PATH，否則 exe 存檔時會 bad_alloc；位置不同就設 `MINGW_BIN`。
 - 結果放在 `output/`（不進 git）。目前第四階段用的是第 1 輪挑中的 928 篇。2026-11-22 的三輪結果（多輪篩選，現在是備案）見 `output/v1_2k/original_code/cascade_native_d17/README.md`。

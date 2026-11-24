@@ -2,7 +2,7 @@
 ProQuest's subject tags (evaluation.credit_subjects), for native/eval_native.py.
 Writes <topic.out_dir>/credit_labels.csv: id, credit (0/1), credit_tags.
 
-    python scripts/build_credit_labels.py --config config.v1_2k.yaml \
+    python native/build_credit_labels.py --config config.v1_2k.yaml \
         --raw-dir ../news-to-db/Data --newsdb ../news-to-db
 """
 from __future__ import annotations

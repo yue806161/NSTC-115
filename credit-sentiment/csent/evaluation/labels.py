@@ -30,6 +30,6 @@ def write_labels(out_dir: Path, rows: list[dict]) -> Path:
 def read_labels(out_dir: Path) -> dict[str, int]:
     path = out_dir / FILE_NAME
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found; run scripts/build_credit_labels.py first")
+        raise FileNotFoundError(f"{path} not found; run native/build_credit_labels.py first")
     with open(path, newline="", encoding="utf-8") as f:
         return {r["id"]: int(r["credit"]) for r in csv.DictReader(f)}

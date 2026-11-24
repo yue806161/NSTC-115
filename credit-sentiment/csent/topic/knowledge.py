@@ -4,7 +4,7 @@ Folder layout (topic.prior_dir):
     credit/<topic>.txt   credit-risk topics (their share = credit score)
     other/<topic>.txt    the other known topics
 
-How the texts are made is in scripts/fetch_knowledge_sources.py: the paper's
+How the texts are made is in native/fetch_knowledge_sources.py: the paper's
 recipe (the corpus's own category list, one Wikipedia article per category).
 """
 from __future__ import annotations

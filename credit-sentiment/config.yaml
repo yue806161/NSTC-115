@@ -48,7 +48,7 @@ topic:
   # by native/); these settings cover the BoW corpus and the credit prior.
   # Professor's design (2026-11-16): 2 topics in total, one known credit-risk
   # topic (Wikipedia prior) and one free topic for everything else.
-  prior_dir: resource/credit_prior  # credit/credit_risk.txt (scripts/fetch_knowledge_sources.py)
+  prior_dir: resource/credit_prior  # credit/credit_risk.txt (native/fetch_knowledge_sources.py)
   dictionary:
     no_below: 5
     no_above: 0.5
@@ -59,7 +59,7 @@ evaluation:
   # Used only by the evaluation scripts, never by the pipeline itself.
   # An article counts as credit-related when ProQuest gave it any of these
   # subject tags. Labels are built by
-  # scripts/build_credit_labels.py into <topic.out_dir>/credit_labels.csv.
+  # native/build_credit_labels.py into <topic.out_dir>/credit_labels.csv.
   credit_subjects: [bankruptcy, bankruptcy reorganization, bankruptcy & receivership,
                     bankruptcy laws, personal bankruptcy, insolvency, receivership,
                     liquidation, company activities - closures & receiverships,

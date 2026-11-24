@@ -18,7 +18,7 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | Text | news-to-db | 完成：全部 984 個 txt 匯入，去重後 182,674 篇（v0.7.1 修正 ID 空格） |
 | Content | `python -m csent.clean` | 完成：教授的四步驟（D17）。整個資料集正在清理（見下方「執行紀錄」） |
 | Topic：語料 | `python -m csent.topic.corpus` | 完成 |
-| Topic：知識來源 | `scripts/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
+| Topic：知識來源 | `native/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
 | Topic：Source-LDA | 作者程式（`native/cascade_native.py`，只跑一輪，D19、D20） | 流程完成，**方法待討論**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7、E9；10k 試跑也一樣） |
 | Topic：挑選文章 | `native/load_selection.py` | 作者程式第 1 輪、門檻 0.5：2k 挑中 944 篇（precision 4.9%），10k 挑中 5,458 篇（precision 4.1%） |
 | Sentiment | `python -m csent.sentiment` | 完成：2k 試跑 944 篇、16,697 句；10k 試跑 5,458 篇 |
@@ -71,7 +71,7 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 
 | 項目 | 目前的暫定值 |
 |---|---|
-| 信用主題的先驗（23 篇 Wikipedia 條目） | `scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES` |
+| 信用主題的先驗（23 篇 Wikipedia 條目） | `native/fetch_knowledge_sources.py` 的 `CREDIT_TITLES` |
 | 主題數 | 2（教授已定） |
 | 挑選門檻（信用主題比例） | 0.5 |
 | 彙總頻率 | 日（D） |
@@ -98,11 +98,11 @@ csent/
   aggregate.py                        彙總（CLI）
   evaluation/                         只給實驗用，不進正式流程
     splits.py, labels.py, metrics.py    held-out 切分、信用標籤、AUC
-native/                               Topic 階段：執行作者的 Source-LDA（../source-lda/），見 native/README.md
-  export_orig.py, cascade_native.py, eval_native.py, load_selection.py
-scripts/                              一次性或實驗用的指令
+native/                               Topic 階段的腳本：執行作者的 Source-LDA（../source-lda/），見 native/README.md
   fetch_knowledge_sources.py          信用主題的先驗（Wikipedia）
   build_credit_labels.py              ProQuest 信用標籤（評估用）
+  export_orig.py, cascade_native.py, eval_native.py, load_selection.py
+scripts/
   run_stage.sh                        實驗室用 tmux 跑某個階段
 ../source-lda/                        作者原始程式的修改版（C++，AGPL-3.0），見 source-lda/README.md
 ```

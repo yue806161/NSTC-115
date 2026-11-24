@@ -50,10 +50,10 @@
 
 見 [DECISIONS.md](DECISIONS.md) D10～D12、D15。
 
-目前只有 1 個信用主題（D16）：23 篇信用相關的 Wikipedia 條目合成一篇文本，清單在 `scripts/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`。
+目前只有 1 個信用主題（D16）：23 篇信用相關的 Wikipedia 條目合成一篇文本，清單在 `native/fetch_knowledge_sources.py` 的 `CREDIT_TITLES`。
 
 ```bash
-python scripts/fetch_knowledge_sources.py --config config.v1_2k.yaml   # → <topic.prior_dir>/credit/credit_risk.txt
+python native/fetch_knowledge_sources.py --config config.v1_2k.yaml   # → <topic.prior_dir>/credit/credit_risk.txt
 ```
 
 先前試過的 150 個 ProQuest 標籤主題（D10～D12、D15）已依 D16 刪除，紀錄保留在 DECISIONS、EXPERIMENTS E5～E6。
@@ -62,4 +62,4 @@ python scripts/fetch_knowledge_sources.py --config config.v1_2k.yaml   # → <to
 
 - **挑選信用文章**（`native/load_selection.py`）：信用主題在一篇文章的比例（theta.dat 的 credit_risk）≥ 門檻就算信用相關。Source-LDA 論文只負責產生主題，挑文章是為了接上 FinBERT。
 - **多輪篩選**（`native/cascade_native.py`）：把挑中的文章再跑一次模型，不是論文的做法（ISSUES I6）。
-- **評估**（`evaluation/`、`native/eval_native.py`、`scripts/build_credit_labels.py`）：用 ProQuest 信用標籤算 AUC、precision、recall，只用來比較設定，不進正式流程。
+- **評估**（`evaluation/`、`native/eval_native.py`、`native/build_credit_labels.py`）：用 ProQuest 信用標籤算 AUC、precision、recall，只用來比較設定，不進正式流程。
