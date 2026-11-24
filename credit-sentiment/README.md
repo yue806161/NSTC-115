@@ -2,7 +2,7 @@
 
 依照 Figure 2（NLP procedure for constructing the credit-focused sentiment measure）建構新聞的信用風險情緒指標：Content → Topic → Sentiment → 彙總。
 
-![Figure 2: NLP procedure for constructing the credit-focused sentiment measure](refference/figure2.png)
+![Figure 2: NLP procedure for constructing the credit-focused sentiment measure](reference/figure2.png)
 
 | 流程圖方塊 | 對應指令 |
 |---|---|

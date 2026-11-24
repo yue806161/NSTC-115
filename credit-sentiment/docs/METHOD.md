@@ -1,6 +1,6 @@
 # 方法說明：Source-LDA
 
-論文：Wood, Tan, Wang & Arnold, "Source-LDA: Enhancing probabilistic topic models using prior knowledge sources", ICDE 2017（PDF 在 `refference/Source-LDA.pdf`）。官方程式：[ucla-scai/Source-LDA](https://github.com/ucla-scai/Source-LDA)。
+論文：Wood, Tan, Wang & Arnold, "Source-LDA: Enhancing probabilistic topic models using prior knowledge sources", ICDE 2017（PDF 在 `reference/Source-LDA.pdf`）。官方程式：[ucla-scai/Source-LDA](https://github.com/ucla-scai/Source-LDA)。
 
 ## 模型
 
