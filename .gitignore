@@ -9,3 +9,6 @@ htmlcov/
 # Editor and local Claude Code settings
 .vscode/
 .claude/settings.local.json
+
+# Progress reports for the professor (Word files, kept locally)
+/reports/
