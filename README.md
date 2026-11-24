@@ -9,8 +9,22 @@
 | [news-to-db/](news-to-db/README.md) | 把 ProQuest 匯出的 FT、WSJ `.txt` 拆成欄位，寫進 MongoDB／SQLite | yue806161/news-to-db |
 | [credit-sentiment/](credit-sentiment/README.md) | 清理 → Source-LDA 挑信用文章 → FinBERT 情緒 → 彙總 | yue806161/credit-sentiment |
 | [source-lda/](source-lda/README.md) | Source-LDA 論文作者的 C++ 程式，改成不刪主題（AGPL-3.0） | 複製自 ucla-scai/Source-LDA bc58ea9 |
+| [docs/](docs/) | 計劃文件，見下方「文件」 | 原本在 credit-sentiment/docs/ |
 
 兩個自己的專案用 `git subtree` 合進來，原本的 commit 紀錄都還在。匯入前的 commit 路徑沒有子資料夾前綴，所以 `git log -- credit-sentiment/` 只看得到匯入之後的；要看某個專案的完整舊紀錄，先用 `git log --oneline --merges` 找到「import credit-sentiment」那個 merge commit，再看 `git log <merge commit>^2`。`source-lda/` 是從作者 repo 複製進來的（沒有連到作者的 repo），git 歷史裡先是原版，下一個 commit 是我們的修改。
+
+## 文件
+
+| 文件 | 內容 |
+|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | 專案規劃：目標、各階段進度、目前的問題、下一步、待教授確認、程式結構 |
+| [docs/ISSUES.md](docs/ISSUES.md) | 問題清單：目前還沒解決的問題（issue 格式）、優先順序、卡在誰、給教授的問題 |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 決策紀錄：每個決定的內容、原因、決定者（包括 v2／v3 為什麼棄用、為什麼改用作者程式） |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 修改紀錄：依時間記錄改了什麼、為什麼 |
+| [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 實驗紀錄：每次試跑的設定與數據 |
+| [docs/METHOD.md](docs/METHOD.md) | 方法說明：Source-LDA 論文、作者程式、我們怎麼用 |
+
+`docs/` 在 2026-11-24 從 `credit-sentiment/docs/` 搬上來，看搬家前的歷史要加 `--follow`，例如 `git log --follow docs/PLAN.md`。
 
 ## Pipeline
 

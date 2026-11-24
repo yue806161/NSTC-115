@@ -4,7 +4,7 @@
 
 ## 模型
 
-主題模型直接用作者的 C++ 程式（D19），放在 repo 根目錄 [source-lda/](../../source-lda/README.md)，從 ucla-scai/Source-LDA bc58ea9 複製後只改了編譯問題和「不刪主題」（兩主題設計需要）。
+主題模型直接用作者的 C++ 程式（D19），放在 repo 根目錄 [source-lda/](../source-lda/README.md)，從 ucla-scai/Source-LDA bc58ea9 複製後只改了編譯問題和「不刪主題」（兩主題設計需要）。
 
 | 部分 | 論文 | 作者程式（`source-lda/src/`） |
 |---|---|---|
@@ -15,7 +15,7 @@
 | 刪除多餘主題 | Section III-C-3 | `srclda.cpp`：`prune()`（**我們的修改版關掉了**） |
 | 輸出 | θ、φ（Eq. 1、Eq. 4） | `theta.dat`、`phi.dat`、`corpus_t.dat`、`vocab.dat` |
 
-執行與評估的腳本見 [native/README.md](../native/README.md)。
+執行與評估的腳本見 [credit-sentiment/native/README.md](../credit-sentiment/native/README.md)。
 
 ## 論文、官方程式、我們的設定
 

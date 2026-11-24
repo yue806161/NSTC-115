@@ -1,5 +1,5 @@
 # Pipeline settings: Source-LDA as in Wood et al. (details the paper leaves
-# open follow the authors' code). See docs/ for decisions and history.
+# open follow the authors' code). See ../docs/ for decisions and history.
 # Relative paths are resolved against this file's folder.
 # Items marked "TBD" depend on the paper behind Figure 2 and must not be guessed.
 

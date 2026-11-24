@@ -17,14 +17,7 @@
 
 ## 文件
 
-| 文件 | 內容 |
-|---|---|
-| [docs/PLAN.md](docs/PLAN.md) | 專案規劃：目標、各階段進度、目前的問題、下一步、待教授確認、程式結構 |
-| [docs/ISSUES.md](docs/ISSUES.md) | 問題清單：目前還沒解決的問題（issue 格式）、優先順序、卡在誰、給教授的問題 |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | 決策紀錄：每個決定的內容、原因、決定者（包括 v2／v3 為什麼棄用、為什麼改用作者程式） |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 修改紀錄：依時間記錄改了什麼、為什麼 |
-| [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 實驗紀錄：每次試跑的設定與數據 |
-| [docs/METHOD.md](docs/METHOD.md) | 方法說明：Source-LDA 論文、作者程式、我們怎麼用 |
+計劃文件（規劃、問題清單、決策、修改紀錄、實驗、方法）放在 repo 根目錄的 [docs/](../docs/)，索引見[根目錄 README](../README.md#文件)。
 
 ## 環境
 
@@ -53,12 +46,12 @@ python -m spacy download en_core_web_sm
 
 - 階段：s1 Text（news-to-db）、s2 Content（清理）、s3 Topic（Source-LDA）、s4 Sentiment（FinBERT ＋ 彙整），寫實際跑了哪幾段，例如 `s3-4`
 - 日期：開始跑的那天
-- 版本：程式版本，見 [docs/CHANGELOG.md](docs/CHANGELOG.md) 開頭的版本表
+- 版本：程式版本，見 [docs/CHANGELOG.md](../docs/CHANGELOG.md) 開頭的版本表
 - 篇數：抽樣寫 `2k`、`10k`，整個資料集寫 `all`
 
 `v1_2k/` 是訂這個規則之前的開發用資料夾，`config.v1_2k.yaml` 仍指向它。
 
-相對路徑以設定檔所在資料夾為準。標示 **PROVISIONAL / TBD** 的項目要等信用情緒論文或教授確認（見 [docs/PLAN.md](docs/PLAN.md)）。
+相對路徑以設定檔所在資料夾為準。標示 **PROVISIONAL / TBD** 的項目要等信用情緒論文或教授確認（見 [docs/PLAN.md](../docs/PLAN.md)）。
 
 ## 執行
 
@@ -98,7 +91,7 @@ python native/eval_native.py <結果資料夾>                   # 每輪的 AUC
 ```
 
 - `build_credit_labels.py` 依 ProQuest 主題標籤（設定檔的 `evaluation.credit_subjects`）產生 `<topic.out_dir>/credit_labels.csv`，`eval_native.py` 用它算指標。
-- 2026-11-23 以前的實驗（E1～E10）是用自己寫的 Python 版 Source-LDA 跑的，那套程式已刪除，紀錄保留在 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)。
+- 2026-11-23 以前的實驗（E1～E10）是用自己寫的 Python 版 Source-LDA 跑的，那套程式已刪除，紀錄保留在 [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md)。
 
 ## 實驗室（Linux ＋ tmux）
 
