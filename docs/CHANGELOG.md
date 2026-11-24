@@ -173,3 +173,5 @@
 | `scripts/build_credit_labels.py`、`fetch_knowledge_sources.py` 搬到 `native/` | 只有 Topic 階段用到，和其他 Topic 腳本放一起 |
 | 兩份 `environment.yml` 合併成根目錄一份 | news-to-db 那份是 credit-sentiment 的子集，安裝要兩步 |
 | `output/v1_2k` 改名 `s2-4_2026-11-22_v0.5.0_2k`，`output/full_2026-11-23` 改名 `s2-4_2026-11-23_v0.7.1_all` | 照執行資料夾的命名規則 |
+| `config.v1_2k.yaml` 改名 `config.2k.yaml`，改讀 `full_run_2026-11-23.db`；v0.5.0、v0.6.0 的 2k 執行資料夾打包成 `output/archive/*.zip` | 舊資料夾不是目前版本的結果；2k 改用 v0.7.1 重跑（`output/s2-4_2026-11-24_v0.7.1_2k/`），結果和 v0.6.0 一致 |
+| 整個資料集的執行（`s2-4_2026-11-23_v0.7.1_all/`）暫停 | 先跑 2k；已清理的文章會保留，重跑 `run_full.sh` 就接著做 |

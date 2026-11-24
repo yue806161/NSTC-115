@@ -20,8 +20,8 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | Topic：語料 | `python -m csent.topic.corpus` | 完成 |
 | Topic：知識來源 | `native/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
 | Topic：Source-LDA | 作者程式（`native/cascade_native.py`，只跑一輪，D19、D20） | 流程完成，**方法待討論**：2 個主題的設計下，信用主題變成「商業新聞那一半」（E7、E9；10k 試跑也一樣） |
-| Topic：挑選文章 | `native/load_selection.py` | 作者程式第 1 輪、門檻 0.5：2k 挑中 944 篇（precision 4.9%），10k 挑中 5,458 篇（precision 4.1%） |
-| Sentiment | `python -m csent.sentiment` | 完成：2k 試跑 944 篇、16,697 句；10k 試跑 5,458 篇 |
+| Topic：挑選文章 | `native/load_selection.py` | 作者程式第 1 輪、門檻 0.5：2k 挑中 932 篇（precision 5.0%），10k 挑中 5,458 篇（precision 4.1%） |
+| Sentiment | `python -m csent.sentiment` | 完成：2k 試跑 932 篇、16,809 句；10k 試跑 5,458 篇 |
 | 彙總 | `python -m csent.aggregate` | 完成：已輸出 `sentiment_D.csv`（頻率待確認） |
 | 實驗室部署 | `scripts/run_stage.sh` | 還沒做 |
 
@@ -35,7 +35,7 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 | `archive/s1-4_2026-11-23_v0.6.0_2k.zip` | v0.6.0 | 1,958 | 從 news-to-db 到彙總整個跑一次，已打包；第四階段報告在 `reports/2026-11-24_第四階段報告_2k.docx` |
 | `s1-4_2026-11-23_v0.7.1_10k/` | v0.7.1 | 10,483 | 約 1 萬篇計時，推算整個資料集約需 3 天 |
 | `s2-4_2026-11-23_v0.7.1_all/`（原名 `full_2026-11-23/`） | v0.7.1 | 約 170,000 | **暫停**（2026-11-24 停下來先跑 2k）：整個資料集，已清理的文章會保留，重跑 `run_full.sh` 就接著做 |
-| `s2-4_2026-11-24_v0.7.1_2k/` | v0.7.1 | 約 2,000 | 用目前版本重跑 2k，`config.2k.yaml` 指向這裡 |
+| `s2-4_2026-11-24_v0.7.1_2k/` | v0.7.1 | 1,955 | 用目前版本重跑 2k（約 63 分鐘），`config.2k.yaml` 指向這裡。挑中 932 篇、AUC 0.788；和 v0.6.0 只差 ID 空格影響抽樣的幾篇 |
 
 ## 目前卡住的問題
 
