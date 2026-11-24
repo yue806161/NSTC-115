@@ -19,6 +19,7 @@ mamba activate NSTC-115-text-project
 Data/
   FT/        Financial Times 的 ProQuest txt
   WSJ/       Wall Street Journal 的 ProQuest txt
+  test/      測試解析用的小檔（2026-09-10 匯出），預設不會匯入
   sqlite/    產生的資料庫 news.db(自動建立)
 ```
 

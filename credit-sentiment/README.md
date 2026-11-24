@@ -85,7 +85,7 @@ python -m csent.aggregate                      # 彙總 → <output.csv_dir>/sen
 ## 實驗工具
 
 ```bash
-python scripts/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../news-to-db/data --newsdb ../news-to-db   # 一次就好
+python scripts/build_credit_labels.py --config config.v1_2k.yaml --raw-dir ../news-to-db/Data --newsdb ../news-to-db   # 一次就好
 python native/cascade_native.py <資料夾> <結果資料夾> 3     # 備案：多輪篩選，每輪挑中的文章再跑一次（D20 不採用）
 python native/eval_native.py <結果資料夾>                   # 每輪的 AUC、precision、recall 和主題用詞
 ```

@@ -2,10 +2,6 @@
 __pycache__/
 *.pyc
 
-# Raw ProQuest exports and the generated SQLite (Data/FT, Data/WSJ, Data/sqlite).
-# Data/ is the documented name; Windows checkouts may have it as data/.
+# Raw ProQuest exports, test files and the generated SQLite
+# (Data/FT, Data/WSJ, Data/test, Data/sqlite)
 /Data/
-/data/
-
-# Loose ProQuest exports kept for testing
-/news/

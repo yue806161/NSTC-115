@@ -1,6 +1,6 @@
 """Parser for ProQuest newspaper export .txt files.
 
-File layout (observed from news/ProQuestDocuments-*.txt):
+File layout (observed from Data/test/ProQuestDocuments-*.txt):
   - Records are separated by a line of 60 underscores.
   - Within a record, fields are separated by a blank line. Each field block's
     first line is either a bare title, a bare URL, or "<中文欄位名>: <內容>".
