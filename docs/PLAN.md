@@ -15,7 +15,7 @@ Text（news-to-db）→ Content（清理）→ Topic（Source-LDA 挑出信用�
 
 | 階段 | 指令 | 狀態 |
 |---|---|---|
-| Text | news-to-db | 完成：全部 984 個 txt 匯入，去重後 182,674 篇（v0.7.1 修正 ID 空格） |
+| Text | news-to-db | 完成：985 個 txt，去重後 182,674 篇（v0.7.1 修正 ID 空格）；其中 8,555 篇沒有全文，12-01 起匯入時略過。原始檔已依年/月整理；4 個檔案要重新匯出（I21） |
 | Content | `python -m csent.clean` | 完成：教授的四步驟（D17）。整個資料集正在清理（見下方「執行紀錄」） |
 | Topic：語料 | `python -m csent.topic.corpus` | 完成 |
 | Topic：知識來源 | `native/fetch_knowledge_sources.py` | 完成：教授指示只用 1 個信用主題（23 篇 Wikipedia 條目合成） |
