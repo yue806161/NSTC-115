@@ -1,0 +1,41 @@
+# news-to-db 設定。指令說明見 COMMANDS.md。
+# 相對路徑以這個檔案所在的資料夾為準，所以從哪個資料夾執行都一樣。
+# 命令列選項會蓋過這裡的值；用 --config 可以改用別的設定檔。
+# 這個檔案會進 git：不要把密碼寫在這裡，MongoDB 帳密請用環境變數 MONGODB_URI。
+
+paths:
+  data_dir: Data                    # 放 FT/、WSJ/ 的資料夾（import、fix-names、organize、stats 的預設來源）
+  sqlite_path: Data/sqlite/news.db  # --db sqlite / both 時用的 SQLite 檔
+
+# 來源：資料夾名稱 -> MongoDB collection，以及 publication_title 的辨識文字。
+# 檔案屬於哪個來源，看路徑中最靠近檔案的同名資料夾（例如 Data/FT/1996/06/x.txt -> FT）。
+# title 用在 SQLite 的 stats（SQLite 沒有來源欄位）：publication_title 去掉空格後包含它就算這個來源。
+sources:
+  FT:
+    collection: FinancialTimes
+    title: Financial Times
+  WSJ:
+    collection: WSJ
+    title: Wall Street Journal
+
+mongo:
+  uri: null                         # null -> 環境變數 MONGODB_URI，再沒有就 mongodb://localhost:27017
+  db: 115_Text_Project
+  timeout_ms: 5000                  # 連不上時等多久（毫秒）
+
+# 「沒有內文」的判斷：全文不存在、空白，或（忽略空格、大小寫和結尾的「。」「.」後）等於下列任一項。
+# import 預設略過這些文章，clean-empty 會刪除它們，stats 會另外計數。
+empty_full_text:
+  placeholders: [無法使用, 无法使用, Not available]
+
+# 各指令的預設值
+import:
+  db: mongo                         # mongo | sqlite | both
+  keep_empty: false                 # true = 連沒有內文的文章也匯入
+  fix_names: true                   # 匯入前先把檔名改成標準格式
+
+clean_empty:
+  db: mongo                         # mongo | sqlite | both
+
+stats:
+  db: files                         # files | sqlite | mongo

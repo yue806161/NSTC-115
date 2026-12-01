@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime, time, timezone
 
 from pymongo import MongoClient, UpdateOne
 from pymongo.errors import PyMongoError
+
+from newsdb.parser import DEFAULT_PLACEHOLDERS, empty_text_pattern
 
 # Content fields stored per document, mirroring newsdb.db.sqlite_db.COLUMNS.
 FIELDS = [
@@ -19,6 +22,15 @@ FIELDS = [
     "full_text",
     "author",
 ]
+
+
+def empty_full_text_filter(placeholders: tuple[str, ...] = DEFAULT_PLACEHOLDERS) -> dict:
+    """Query for newsdb.parser.is_empty_full_text: missing, blank or a placeholder.
+
+    {"full_text": None} also matches documents without the field.
+    """
+    regex = re.compile(empty_text_pattern(placeholders), re.IGNORECASE)
+    return {"$or": [{"full_text": None}, {"full_text": regex}]}
 
 
 class MongoNewsDB:
@@ -35,10 +47,13 @@ class MongoNewsDB:
         uri: str | None = None,
         db_name: str = "115_Text_Project",
         server_selection_timeout_ms: int = 5000,
+        placeholders: tuple[str, ...] = DEFAULT_PLACEHOLDERS,
     ):
         self.uri = uri or os.environ.get("MONGODB_URI", "mongodb://localhost:27017")
         self.client = MongoClient(self.uri, serverSelectionTimeoutMS=server_selection_timeout_ms)
         self.db = self.client[db_name]
+        self.placeholders = tuple(placeholders)
+        self.empty_filter = empty_full_text_filter(self.placeholders)
 
     def ping(self) -> bool:
         try:
@@ -73,6 +88,13 @@ class MongoNewsDB:
             return 0
         result = self.db[collection].bulk_write(operations)
         return result.upserted_count + result.modified_count
+
+    def count_empty(self, collection: str) -> int:
+        return self.db[collection].count_documents(self.empty_filter)
+
+    def delete_empty(self, collection: str) -> int:
+        """Delete documents with no article body; returns how many were removed."""
+        return self.db[collection].delete_many(self.empty_filter).deleted_count
 
     def count(self, collection: str) -> int:
         return self.db[collection].count_documents({})

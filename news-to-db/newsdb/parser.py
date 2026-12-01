@@ -149,6 +149,36 @@ def parse_record(record_text: str) -> dict:
     return result
 
 
+# What ProQuest puts in 全文 when it has no text for the article. The list
+# used at run time comes from config.yaml (empty_full_text.placeholders).
+DEFAULT_PLACEHOLDERS = ("無法使用", "无法使用", "Not available")
+
+
+def _compact(text: str) -> str:
+    """Drop whitespace, a trailing 。/. and case: "無法使用 。" -> "無法使用"."""
+    return re.sub(r"\s+", "", text).rstrip("。.").lower()
+
+
+def is_empty_full_text(text: str | None, placeholders: tuple[str, ...] = DEFAULT_PLACEHOLDERS) -> bool:
+    """True when an article has no body: missing, blank, or a placeholder."""
+    if text is None:
+        return True
+    compact = _compact(text)
+    return compact == "" or compact in {_compact(p) for p in placeholders}
+
+
+def empty_text_pattern(placeholders: tuple[str, ...] = DEFAULT_PLACEHOLDERS) -> str:
+    """The same rule as is_empty_full_text, as a regex for MongoDB.
+
+    Use case-insensitively; a missing field is not covered (match null
+    separately).
+    """
+    words = sorted({_compact(p) for p in placeholders if _compact(p)})
+    spaced = [r"\s*".join(re.escape(ch) for ch in word) for word in words]
+    alternatives = f"({'|'.join(spaced)})?" if spaced else ""
+    return rf"^\s*{alternatives}[\s。.]*$"
+
+
 def parse_file(path: str) -> list[dict]:
     """Parse a ProQuest export .txt file into a list of record dicts."""
     with open(path, encoding="utf-8") as f:
