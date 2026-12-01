@@ -19,73 +19,36 @@ mamba activate NSTC-115-text-project
 
 ```
 Data/
-  FT/        Financial Times 的 ProQuest txt
-  WSJ/       Wall Street Journal 的 ProQuest txt
+  FT/        Financial Times 的 ProQuest txt(organize 後為 FT/<YYYY>/<MM>/)
+  WSJ/       Wall Street Journal 的 ProQuest txt(organize 後為 WSJ/<YYYY>/<MM>/)
   test/      測試解析用的小檔（2026-09-10 匯出），預設不會匯入
   sqlite/    產生的資料庫 news.db(自動建立)
+
+位置、來源資料夾名稱都可以在 config.yaml 改。
 ```
 
 - 資料夾名稱 **`Data` 要大寫**。Linux 檔案系統分大小寫,`data/` 和 `Data/` 是不同資料夾。
 - `Data/` 已在 `.gitignore`,原始新聞全文與資料庫不會被 commit。
-- txt 檔名不影響解析(例如 `ProQuestDocuments-1996-05-31-第一頁.txt`),程式只看副檔名 `.txt`,日期等資訊都從檔案內容讀取。
+- 標準檔名是 `ProQuestDocuments-YYYY-MM-DD第N頁.txt`(例如 `ProQuestDocuments-1996-05-31第一頁.txt`)。存檔時打錯的檔名(`--`、`第N頁` 前多一個 `.`、`.txt.txt`、`第一頁txt` 等)匯入前會自動改回標準檔名,見 [COMMANDS.md](COMMANDS.md#fix-names修正檔名)。
+- 檔名不影響解析,日期等資訊都從檔案內容讀取。只有 `organize` 用檔名裡的日期決定放進哪個年/月資料夾。
 
 ## 使用方式
 
-```bash
-python main.py [路徑 ...] [選項]
-```
+所有指令、選項和設定檔說明見 **[COMMANDS.md](COMMANDS.md)**。
 
-`路徑` 可以是資料夾、單一檔案,或帶萬用字元的檔名,可混用、可給多個。
-
-| 想做的事 | 指令 |
+| 指令 | 用途 |
 |---|---|
-| 掃描預設的 `Data/FT` 和 `Data/WSJ` | `python main.py` |
-| 整個資料夾的所有 txt(含子資料夾) | `python main.py Data/FT/1996` |
-| 多個資料夾 | `python main.py Data/FT Data/WSJ` |
-| 單一檔案 | `python main.py "Data/FT/ProQuestDocuments-1996-05-31-第一頁.txt"` |
-| 只跑某一年 | `python main.py "Data/FT/ProQuestDocuments-1996-*.txt" "Data/WSJ/ProQuestDocuments-1996-*.txt"` |
-| 寫入 SQLite(預設是 MongoDB) | `python main.py Data/FT --db sqlite` |
-| 同時寫入 MongoDB 和 SQLite | `python main.py Data/FT Data/WSJ --db both` |
+| `python main.py [import] [路徑 ...]` | 解析並寫入資料庫（不寫指令名稱時就是 import） |
+| `python main.py fix-names [路徑 ...]` | 把檔名改成標準格式 |
+| `python main.py organize [路徑 ...]` | 修正檔名後，依年/月整理資料夾 |
+| `python main.py clean-empty` | 從資料庫刪除沒有內文的文章 |
+| `python main.py stats` | 各來源的筆數、容量與狀態，可指定年月 |
 
-注意:
-- 萬用字元(`*`、`?`、`[`)要用**引號**包住,由程式自己展開。PowerShell / cmd 不會替程式展開,Linux 的 shell 則會提前展開並可能造成錯誤。
-- 路徑可以是相對或絕對路徑。
-- 沒有找到任何 txt 時會印 `No .txt files found to parse.` 並以代碼 1 結束。
+## 設定
 
-### 選項
+預設值集中在 [config.yaml](config.yaml)：資料夾與 SQLite 路徑、來源資料夾與 MongoDB collection 的對應、MongoDB 連線、「沒有內文」的判斷、各指令預設寫哪個資料庫。命令列選項會蓋過設定檔；`--config` 可以改用另一份設定檔。每一項的說明見 [COMMANDS.md 的設定檔一節](COMMANDS.md#設定檔-configyaml)。
 
-| 選項 | 說明 | 預設 |
-|---|---|---|
-| `--db` | 目標資料庫:`mongo`、`sqlite`、`both` | `mongo` |
-| `--sqlite-path` | 輸出的 SQLite 檔案路徑(`--db` 含 sqlite 時使用) | `Data/sqlite/news.db` |
-| `--mongo-uri` | MongoDB 連線字串(`--db` 含 mongo 時使用) | `$MONGODB_URI`,否則 `mongodb://localhost:27017` |
-| `--mongo-db` | MongoDB 資料庫名稱 | `115_Text_Project` |
-
-預設會寫 MongoDB,所以執行前 MongoDB 要先啟動。連不上時會印 `MongoDB: could not reach ...`、不寫入任何資料並以代碼 1 結束;`--db both` 時 Mongo 失敗不影響 SQLite 寫入。
-
-### MongoDB 的 collection 對應
-
-依檔案所在的來源資料夾決定寫入哪個 collection(資料庫預設為 `115_Text_Project`):
-
-| 資料夾 | collection |
-|---|---|
-| `Data/FT/...`(含子資料夾) | `FinancialTimes` |
-| `Data/WSJ/...`(含子資料夾) | `WSJ` |
-
-- 判斷方式是檔案路徑中最靠近檔案的名為 `FT` 或 `WSJ` 的資料夾。不在這兩個資料夾底下的 txt 不會寫入 MongoDB,會印警告並以代碼 1 結束(SQLite 不受影響)。
-- 程式不會建立或修改索引,只用 `proquest_id` 當 `_id` 做 upsert。這兩個 collection 若已有舊資料,請先確認 `_id` 的格式(`db.FinancialTimes.findOne()`),否則同一篇文章可能會以不同 `_id` 重複出現。
-
-### 執行輸出範例
-
-```
-Found 2 .txt file(s)
-  Data/FT/a.txt: 74 records
-  Data/FT/b.txt: 2 records
-Parsed 76 records total, 74 unique by proquest_id (2 duplicate)
-MongoDB 115_Text_Project.FinancialTimes: wrote 76 records (collection now has 76 documents)
-```
-
-可以用「Found N .txt file(s)」與每個檔案的筆數確認有沒有漏檔。
+MongoDB 帳密不要寫進 config.yaml（會進 git），請用環境變數 `MONGODB_URI`。
 
 ## 去重與重複執行
 
@@ -126,11 +89,34 @@ SQLite 的 `news` 表。MongoDB 文件的欄位相同,只是沒有 `proquest_id`
 - 匯出檔有時會在文字中間插入空格(例如 `248 783254`、`Fin ancial Times`)。`proquest_id` 和 URL 本來就不會有空格,所以解析時會把空格全部去掉;標題、出版物名稱等其他欄位分不出哪些空格是多出來的,保留原樣。
 - 只有已知欄位名稱(白名單)且出現在區塊**第一行**才視為欄位,避免內文中的 `She added: ...` 這類文字被誤判。
 
+## 測試
+
+```bash
+python -m pytest tests
+```
+
+測試只用暫存資料夾和臨時 SQLite,不會讀寫 `Data/`,也不讀 repo 的 config.yaml(`tests/conftest.py` 會把預設設定檔換成暫存的),不需要 MongoDB。
+
+| 檔案 | 測什麼 |
+|---|---|
+| `tests/test_files.py` | 檔名正規化規則、`fix-names`(撞名、大小寫、dry-run、重跑)、`organize`(依檔名或內容日期、不覆蓋、清空資料夾) |
+| `tests/test_parser_and_stats.py` | 空內文判斷(含 Python 與 MongoDB 規則一致)、年月範圍、stats 的數字與表格 |
+| `tests/test_main.py` | 各指令從命令列執行的結果:import、fix-names、organize、clean-empty、stats |
+| `tests/test_config.py` | config.yaml 的讀取、合併、驗證、路徑基準,以及各指令是否照設定執行、命令列是否優先 |
+
+MongoDB 的 `stats --db mongo` 需要真的伺服器才能驗證,目前沒有自動測試。
+
 ## 專案結構
 
 ```
-main.py              入口:找檔案 → 解析 → 寫入資料庫
-newsdb/parser.py     ProQuest txt 解析
+main.py                  入口:import / fix-names / organize / clean-empty / stats
+config.yaml              預設設定
+COMMANDS.md              指令與設定說明
+newsdb/config.py         讀取 config.yaml
+newsdb/parser.py         ProQuest txt 解析、空內文判斷
+newsdb/files.py          檔名修正、分年分月整理、來源資料夾判斷
+newsdb/stats.py          stats 指令的統計與表格輸出
 newsdb/db/sqlite_db.py   SQLite 寫入
 newsdb/db/mongo_db.py    MongoDB 寫入
+tests/                   pytest 測試
 ```
